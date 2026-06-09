@@ -1,4 +1,4 @@
-// @ts-expect-error auditService will be added in a later step.
+
 import { logAction } from '@/services/auditService';
 import { supabase } from '@/services/supabase';
 import type { Tables } from '@/types/database';

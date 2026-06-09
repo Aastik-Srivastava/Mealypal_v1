@@ -1,208 +1,205 @@
-// @ts-expect-error auditService will be added in a later step.
-import { logAction } from '@/services/auditService';
+/**
+ * foodService.ts
+ *
+ * Supabase-backed food matching + management, and the source of truth for the
+ * Food / OrgFood / MatchStatus types the food UI imports from here.
+ *
+ * Matching runs server-side (lower()/ILIKE), so only `normalizeText` is pulled
+ * from foodMatcher; the pure findExact/findContains helpers remain there for
+ * any client-side filtering.
+ */
+
 import { supabase } from '@/services/supabase';
+import { logAction } from '@/services/auditService';
+import { normalizeText } from '@/utils/foodMatcher';
 import type { Tables } from '@/types/database';
-import {
-  findContainsMatches,
-  findExactMatch,
-  normalizeText,
-} from '@/utils/foodMatcher';
+import type { MatchStatus } from '@/types/food';
+
+/* ------------------------------------------------------------------ */
+/* Types                                                              */
+/* ------------------------------------------------------------------ */
+
+export type FoodSource = 'global' | 'local';
+
+// Re-exported so components can keep importing it from '@/services/foodService'.
+export type { MatchStatus };
 
 export type Food = Tables<'foods'>;
 export type OrgFood = Tables<'org_foods'>;
-export type MatchStatus = Tables<'menu_items'>['match_status'];
+
+/** A food row flattened with its source — what FoodSearch consumes directly. */
+export type SearchResult = (Food | OrgFood) & { source: FoodSource };
 
 export type MatchResult = {
   status: MatchStatus;
   food?: Food | OrgFood;
-  candidates?: Array<Food | OrgFood>;
-  source?: 'global' | 'local';
+  /** Fuzzy suggestions when there's no exact match. */
+  candidates?: SearchResult[];
+  source?: FoodSource;
 };
 
-const db = supabase as unknown as { from: (table: string) => any };
+/* ------------------------------------------------------------------ */
+/* Internal helpers                                                   */
+/* ------------------------------------------------------------------ */
 
-const pickRowsByIds = <T extends { id: string }>(rows: T[], ids: string[]): T[] => {
-  const idSet = new Set(ids);
-  return rows.filter((row) => idSet.has(row.id));
-};
-
-async function fetchGlobalFoodById(foodId: string): Promise<Food | null> {
-  const { data, error } = await db.from('foods').select('*').eq('id', foodId).maybeSingle();
-
-  if (error) {
-    throw new Error(`Failed to fetch global food: ${error.message}`);
-  }
-
-  return data;
+function check(error: { message: string } | null, ctx: string): void {
+  if (error) throw new Error(`[foodService] ${ctx}: ${error.message}`);
 }
 
-async function fetchOrgFoodById(foodId: string, orgId: string): Promise<OrgFood | null> {
-  const { data, error } = await db
-    .from('org_foods')
-    .select('*')
-    .eq('id', foodId)
-    .eq('organization_id', orgId)
-    .maybeSingle();
+const tag = (food: Food | OrgFood, source: FoodSource): SearchResult => ({
+  ...food,
+  source,
+});
 
-  if (error) {
-    throw new Error(`Failed to fetch organization food: ${error.message}`);
-  }
+/* ------------------------------------------------------------------ */
+/* matchFood                                                          */
+/* ------------------------------------------------------------------ */
 
-  return data;
-}
-
-export async function matchFood(rawName: string, orgId: string): Promise<MatchResult> {
+/**
+ * Resolve a raw food name. Exact matches (global → local → alias) short-circuit
+ * with a `matched_*` status. Otherwise returns `unmatched` with any fuzzy
+ * `candidates` the caller can offer for confirmation or manual entry.
+ */
+export async function matchFood(
+  rawName: string,
+  orgId: string,
+): Promise<MatchResult> {
   const normalized = normalizeText(rawName);
+  if (!normalized) return { status: 'unmatched', candidates: [] };
 
-  if (!normalized) {
-    return { status: 'unmatched', candidates: [] };
-  }
-
-  const { data: globalExactRows, error: globalExactError } = await db
-    .from('foods')
-    .select('*')
-    .ilike('name', normalized);
-
-  if (globalExactError) {
-    throw new Error(`Failed to search global foods: ${globalExactError.message}`);
-  }
-
-  const globalExactId = findExactMatch(
-    normalized,
-    (globalExactRows ?? []).map((food: Food) => ({ id: food.id, name: food.name })),
-  );
-
-  if (globalExactId) {
-    const food = (globalExactRows ?? []).find((row: Food) => row.id === globalExactId);
-
-    if (food) {
-      return { status: 'matched_global', food, source: 'global' };
+  // Step 2 — exact global match (ILIKE w/o wildcards = case-insensitive equality).
+  {
+    const { data, error } = await supabase
+      .from('foods')
+      .select('*')
+      .ilike('name', normalized)
+      .limit(1)
+      .maybeSingle();
+    check(error, 'matchFood/global-exact');
+    if (data) {
+      return { status: 'matched_global', food: data as Food, source: 'global' };
     }
   }
 
-  const { data: localExactRows, error: localExactError } = await db
-    .from('org_foods')
-    .select('*')
-    .eq('organization_id', orgId)
-    .ilike('name', normalized);
-
-  if (localExactError) {
-    throw new Error(`Failed to search organization foods: ${localExactError.message}`);
-  }
-
-  const localExactId = findExactMatch(
-    normalized,
-    (localExactRows ?? []).map((food: OrgFood) => ({ id: food.id, name: food.name })),
-  );
-
-  if (localExactId) {
-    const food = (localExactRows ?? []).find((row: OrgFood) => row.id === localExactId);
-
-    if (food) {
-      return { status: 'matched_local', food, source: 'local' };
+  // Step 3 — exact local (org-scoped) match.
+  {
+    const { data, error } = await supabase
+      .from('org_foods')
+      .select('*')
+      .eq('organization_id', orgId)
+      .ilike('name', normalized)
+      .limit(1)
+      .maybeSingle();
+    check(error, 'matchFood/local-exact');
+    if (data) {
+      return { status: 'matched_local', food: data as OrgFood, source: 'local' };
     }
   }
 
-  const { data: aliasRows, error: aliasError } = await db
-    .from('food_aliases')
-    .select('*')
-    .ilike('alias', normalized)
-    .or(`organization_id.is.null,organization_id.eq.${orgId}`)
-    .limit(1);
+  // Step 4 — alias lookup, then resolve to the underlying food.
+  {
+    const { data: alias, error } = await supabase
+      .from('food_aliases')
+      .select('*')
+      .ilike('alias', normalized)
+      .limit(1)
+      .maybeSingle();
+    check(error, 'matchFood/alias');
 
-  if (aliasError) {
-    throw new Error(`Failed to search food aliases: ${aliasError.message}`);
-  }
-
-  const alias = aliasRows?.[0];
-
-  if (alias?.global_food_id) {
-    const food = await fetchGlobalFoodById(alias.global_food_id);
-
-    if (food) {
-      return { status: 'matched_global', food, source: 'global' };
+    if (alias?.global_food_id) {
+      const { data, error: e } = await supabase
+        .from('foods')
+        .select('*')
+        .eq('id', alias.global_food_id)
+        .maybeSingle();
+      check(e, 'matchFood/alias-global');
+      if (data) {
+        return { status: 'matched_global', food: data as Food, source: 'global' };
+      }
     }
-  }
-
-  if (alias?.org_food_id) {
-    const food = await fetchOrgFoodById(alias.org_food_id, orgId);
-
-    if (food) {
-      return { status: 'matched_local', food, source: 'local' };
-    }
-  }
-
-  const [{ data: globalContainsRows, error: globalContainsError }, { data: localContainsRows, error: localContainsError }] =
-    await Promise.all([
-      db.from('foods').select('*').ilike('name', `%${normalized}%`).limit(10),
-      db
+    if (alias?.org_food_id) {
+      const { data, error: e } = await supabase
         .from('org_foods')
         .select('*')
-        .eq('organization_id', orgId)
-        .ilike('name', `%${normalized}%`)
-        .limit(10),
-    ]);
-
-  if (globalContainsError) {
-    throw new Error(`Failed to search global foods: ${globalContainsError.message}`);
+        .eq('id', alias.org_food_id)
+        .maybeSingle();
+      check(e, 'matchFood/alias-local');
+      if (data) {
+        return { status: 'matched_local', food: data as OrgFood, source: 'local' };
+      }
+    }
   }
 
-  if (localContainsError) {
-    throw new Error(`Failed to search organization foods: ${localContainsError.message}`);
+  // Steps 5 & 6 — fuzzy "contains" candidates, global then org-scoped.
+  const candidates: SearchResult[] = [];
+
+  {
+    const { data, error } = await supabase
+      .from('foods')
+      .select('*')
+      .ilike('name', `%${normalized}%`)
+      .limit(10);
+    check(error, 'matchFood/global-contains');
+    for (const food of data ?? []) candidates.push(tag(food as Food, 'global'));
   }
 
-  const globalIds = findContainsMatches(
-    normalized,
-    (globalContainsRows ?? []).map((food: Food) => ({ id: food.id, name: food.name })),
-  );
-  const localIds = findContainsMatches(
-    normalized,
-    (localContainsRows ?? []).map((food: OrgFood) => ({ id: food.id, name: food.name })),
-  );
-
-  const candidates = [
-    ...pickRowsByIds(globalContainsRows ?? [], globalIds),
-    ...pickRowsByIds(localContainsRows ?? [], localIds),
-  ];
-
-  if (candidates.length > 0) {
-    return { status: 'unmatched', candidates };
+  {
+    const { data, error } = await supabase
+      .from('org_foods')
+      .select('*')
+      .eq('organization_id', orgId)
+      .ilike('name', `%${normalized}%`)
+      .limit(10);
+    check(error, 'matchFood/local-contains');
+    for (const food of data ?? []) candidates.push(tag(food as OrgFood, 'local'));
   }
 
-  return { status: 'unmatched', candidates: [] };
+  // No exact hit: status stays unmatched, candidates are just suggestions.
+  return { status: 'unmatched', candidates };
 }
 
+/* ------------------------------------------------------------------ */
+/* searchFoods                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Free-text search across global + org foods. Each row is returned flattened
+ * with a `source` tag, ready to drop straight into FoodSearch.
+ */
 export async function searchFoods(
   term: string,
   orgId: string,
-): Promise<Array<(Food | OrgFood) & { source: 'global' | 'local' }>> {
-  const pattern = `%${term.trim()}%`;
+): Promise<SearchResult[]> {
+  const normalized = normalizeText(term);
+  if (!normalized) return [];
 
-  const [{ data: globalFoods, error: globalError }, { data: localFoods, error: localError }] =
-    await Promise.all([
-      db.from('foods').select('*').ilike('name', pattern).limit(10),
-      db
-        .from('org_foods')
-        .select('*')
-        .eq('organization_id', orgId)
-        .ilike('name', pattern)
-        .limit(10),
-    ]);
+  const results: SearchResult[] = [];
 
-  if (globalError) {
-    throw new Error(`Failed to search global foods: ${globalError.message}`);
-  }
+  const globalRes = await supabase
+    .from('foods')
+    .select('*')
+    .ilike('name', `%${normalized}%`)
+    .limit(10);
+  check(globalRes.error, 'searchFoods/global');
+  for (const food of globalRes.data ?? []) results.push(tag(food as Food, 'global'));
 
-  if (localError) {
-    throw new Error(`Failed to search organization foods: ${localError.message}`);
-  }
+  const localRes = await supabase
+    .from('org_foods')
+    .select('*')
+    .eq('organization_id', orgId)
+    .ilike('name', `%${normalized}%`)
+    .limit(10);
+  check(localRes.error, 'searchFoods/local');
+  for (const food of localRes.data ?? []) results.push(tag(food as OrgFood, 'local'));
 
-  return [
-    ...(globalFoods ?? []).map((food: Food) => ({ ...food, source: 'global' as const })),
-    ...(localFoods ?? []).map((food: OrgFood) => ({ ...food, source: 'local' as const })),
-  ];
+  return results;
 }
 
+/* ------------------------------------------------------------------ */
+/* createOrgFood                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Insert a new org-scoped food, audit-log it, and return the created row. */
 export async function createOrgFood(
   orgId: string,
   data: {
@@ -215,11 +212,11 @@ export async function createOrgFood(
   },
   createdBy: string,
 ): Promise<OrgFood> {
-  const { data: created, error } = await db
+  const { data: row, error } = await supabase
     .from('org_foods')
     .insert({
       organization_id: orgId,
-      name: data.name,
+      name: data.name.trim(),
       calories: data.calories,
       protein: data.protein,
       carbs: data.carbs,
@@ -229,24 +226,28 @@ export async function createOrgFood(
     })
     .select('*')
     .single();
-
-  if (error) {
-    throw new Error(`Failed to create organization food: ${error.message}`);
-  }
+  check(error, 'createOrgFood');
 
   await logAction({
-    orgId,
     action: 'org_food.create',
+    orgId,
     actorUserId: createdBy,
-    metadata: {
-      orgFoodId: created.id,
-      name: created.name,
-    },
+    targetId: (row as OrgFood).id,
+    metadata: { name: (row as OrgFood).name },
   });
 
-  return created;
+  return row as OrgFood;
 }
 
+/* ------------------------------------------------------------------ */
+/* addAlias                                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Add an alias pointing at either a global food or an org food. Exactly one of
+ * `globalFoodId` / `orgFoodId` must be provided. Aliases are stored normalized
+ * so matchFood's lookup stays consistent.
+ */
 export async function addAlias(
   target: { globalFoodId?: string; orgFoodId?: string },
   alias: string,
@@ -254,18 +255,32 @@ export async function addAlias(
   createdBy?: string,
 ): Promise<void> {
   if (!target.globalFoodId && !target.orgFoodId) {
-    throw new Error('Either globalFoodId or orgFoodId must be provided.');
+    throw new Error('[foodService] addAlias: supply either globalFoodId or orgFoodId');
+  }
+  if (target.globalFoodId && target.orgFoodId) {
+    throw new Error('[foodService] addAlias: supply only one of globalFoodId / orgFoodId');
   }
 
-  const { error } = await db.from('food_aliases').insert({
-    alias: normalizeText(alias),
+  const normalizedAlias = normalizeText(alias);
+  if (!normalizedAlias) {
+    throw new Error('[foodService] addAlias: alias is empty after normalization');
+  }
+
+  const { error } = await supabase.from('food_aliases').insert({
+    alias: normalizedAlias,
     global_food_id: target.globalFoodId ?? null,
     org_food_id: target.orgFoodId ?? null,
     organization_id: orgId ?? null,
     created_by: createdBy ?? null,
   });
+  check(error, 'addAlias');
 
-  if (error) {
-    throw new Error(`Failed to add food alias: ${error.message}`);
+  if (orgId && createdBy) {
+    await logAction({
+      action: 'food_alias.create',
+      orgId,
+      actorUserId: createdBy,
+      metadata: { alias: normalizedAlias, ...target },
+    });
   }
 }

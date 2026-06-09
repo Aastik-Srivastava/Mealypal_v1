@@ -55,6 +55,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       organizations: {
         Row: {
@@ -90,6 +91,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       org_members: {
         Row: {
@@ -116,6 +118,7 @@ export type Database = {
           joined_at?: string;
           is_active?: boolean;
         };
+        Relationships: [];
       };
       meal_type_configs: {
         Row: {
@@ -136,6 +139,7 @@ export type Database = {
           name?: string;
           display_order?: number;
         };
+        Relationships: [];
       };
       foods: {
         Row: {
@@ -177,6 +181,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       org_foods: {
         Row: {
@@ -215,6 +220,7 @@ export type Database = {
           created_by?: string;
           created_at?: string;
         };
+        Relationships: [];
       };
       food_aliases: {
         Row: {
@@ -244,6 +250,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       audit_logs: {
         Row: {
@@ -276,6 +283,7 @@ export type Database = {
           metadata?: Json | null;
           created_at?: string;
         };
+        Relationships: [];
       };
       menus: {
         Row: {
@@ -305,6 +313,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       menu_days: {
         Row: {
@@ -346,6 +355,7 @@ export type Database = {
             | 'sunday';
           date?: string;
         };
+        Relationships: [];
       };
       menu_slots: {
         Row: {
@@ -366,6 +376,7 @@ export type Database = {
           meal_type_config_id?: string;
           display_order?: number;
         };
+        Relationships: [];
       };
       menu_items: {
         Row: {
@@ -407,6 +418,7 @@ export type Database = {
           match_status?: 'matched_global' | 'matched_local' | 'manual' | 'unmatched';
           display_order?: number;
         };
+        Relationships: [];
       };
       meal_logs: {
         Row: {
@@ -448,6 +460,7 @@ export type Database = {
           fat_g?: number;
           logged_at?: string;
         };
+        Relationships: [];
       };
       meal_log_custom_items: {
         Row: {
@@ -483,6 +496,7 @@ export type Database = {
           protein_g?: number;
           logged_at?: string;
         };
+        Relationships: [];
       };
     };
     Views: Record<string, never>;
