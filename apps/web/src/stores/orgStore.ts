@@ -2,12 +2,13 @@ import { create } from 'zustand';
 
 import { getMyOrganizations } from '@/services/orgService';
 import { supabase } from '@/services/supabase';
+import useMenuStore from '@/stores/menuStore';
 import type { Tables } from '@/types/database';
 
 type Organization = Tables<'organizations'>;
 type MealTypeConfig = Tables<'meal_type_configs'>;
 type ActiveRole = 'admin' | 'member';
-type OrganizationWithRole = Organization & { role: string };
+type OrganizationWithRole = Organization & { role: ActiveRole };
 
 type OrgStore = {
   allOrgs: OrganizationWithRole[];
@@ -49,8 +50,15 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
       const allOrgs = await getMyOrganizations(userId);
       set({ allOrgs });
 
-      if (allOrgs.length === 1) {
-        await get().setActiveOrg(allOrgs[0].id);
+      const currentOrgId = get().activeOrg?.id;
+      const nextActiveOrg =
+        allOrgs.find((org) => org.id === currentOrgId) ??
+        (allOrgs.length >= 1 ? allOrgs[0] : null);
+
+      if (nextActiveOrg) {
+        await get().setActiveOrg(nextActiveOrg.id);
+      } else {
+        set({ activeOrg: null, activeRole: null, mealTypes: [] });
       }
     } finally {
       set({ isLoading: false });
@@ -82,7 +90,7 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
 
       set({
         activeOrg: organization,
-        activeRole: role === 'admin' ? 'admin' : 'member',
+        activeRole: role,
         mealTypes: data ?? [],
       });
     } finally {
@@ -91,6 +99,7 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
   },
 
   clearOrgs: () => {
+    useMenuStore.getState().clearMenu();
     set(initialState);
   },
 }));

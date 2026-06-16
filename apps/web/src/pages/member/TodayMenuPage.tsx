@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import useMealStore from '@/stores/mealStore';
 import useMenuStore from '@/stores/menuStore';
@@ -115,7 +116,10 @@ export default function TodayMenuPage() {
         </div>
       ) : (
         <div className="mb-8 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3 text-sm text-slate-300">
-          Set your nutrition goals to track your daily macros against targets.
+          Complete your profile to see macro targets.{' '}
+          <Link className="font-medium text-green-400 hover:text-green-300" to="/member/goals">
+            Go to goals
+          </Link>
         </div>
       )}
 

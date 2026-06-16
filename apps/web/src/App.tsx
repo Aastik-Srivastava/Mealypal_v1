@@ -17,11 +17,8 @@ function useRole(): Role | undefined {
   return useOrgStore((s) => s.activeRole) ?? undefined;
 }
 
-// TODO: replace with your real super-admin check.
 function useIsSuperAdmin(): boolean {
-  return useAuthStore((s) =>
-    Boolean((s as any).profile?.is_super_admin ?? (s as any).isSuperAdmin),
-  );
+  return useAuthStore((s) => s.isSuperAdmin);
 }
 
 /* ------------------------------- Lazy pages ------------------------------- */
@@ -35,7 +32,7 @@ const ProgressPage = lazy(() => import('@/pages/member/ProgressPage'));
 const GoalsPage = lazy(() => import('@/pages/member/GoalsPage'));
 
 const DashboardPage = lazy(() => import('@/pages/admin/DashboardPage'));
-const MenuBuilderPage = lazy(() => import('@/pages/admin/MenuBuilderPage'));
+const MenuBuilderPage = lazy(() => import('@/pages/admin/Menubuilderpage'));
 const MealTypeConfigPage = lazy(() => import('@/pages/admin/MealTypeConfigPage'));
 const MembersPage = lazy(() => import('@/pages/admin/MembersPage'));
 const AnalyticsPage = lazy(() => import('@/pages/admin/AnalyticsPage'));
@@ -60,8 +57,31 @@ function FullPageSpinner() {
 /** Auth pages bounce to /dashboard once logged in + onboarded. */
 function RedirectIfAuthed({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
-  const onboarded = useAuthStore((s) => s.profile?.onboarding_status === 'completed');
-  if (user && onboarded) return <Navigate to="/dashboard" replace />;
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const onboardingStatus = useAuthStore((s) => s.profile?.onboarding_status);
+  if (isLoading) return <FullPageSpinner />;
+  if (user) {
+    return (
+      <Navigate
+        to={onboardingStatus === 'completed' ? '/dashboard' : '/onboarding'}
+        replace
+      />
+    );
+  }
+  return <>{children}</>;
+}
+
+function OnboardingGate({ children }: { children: ReactNode }) {
+  const user = useAuthStore((s) => s.user);
+  const profile = useAuthStore((s) => s.profile);
+  const isLoading = useAuthStore((s) => s.isLoading);
+
+  if (isLoading) return <FullPageSpinner />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (profile?.onboarding_status === 'completed') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return <>{children}</>;
 }
 
@@ -71,7 +91,8 @@ function RoleHome() {
   const isSuper = useIsSuperAdmin();
   if (isSuper) return <Navigate to="/superadmin/foods" replace />;
   if (role === 'admin') return <Navigate to="/admin" replace />;
-  return <Navigate to="/member/today" replace />;
+  if (role === 'member') return <Navigate to="/member/today" replace />;
+  return <Navigate to="/onboarding" replace />;
 }
 
 /** Restricts a nested route group to a role; others go to their own home. */
@@ -82,7 +103,7 @@ function RoleGate({ allow }: { allow: Role | 'superadmin' }) {
     return isSuper ? <Outlet /> : <Navigate to="/dashboard" replace />;
   }
   if (role !== allow) {
-    return <Navigate to={role === 'admin' ? '/admin' : '/member/today'} replace />;
+    return <Navigate to="/dashboard" replace />;
   }
   return <Outlet />;
 }
@@ -105,8 +126,8 @@ function App() {
 
           {/* Logged in but pre-onboarding (left outside ProtectedRoute to avoid a
               redirect loop, since ProtectedRoute sends incomplete users here). */}
-          <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="/create-org" element={<CreateOrgPage />} />
+          <Route path="/onboarding" element={<OnboardingGate><OnboardingPage /></OnboardingGate>} />
+          <Route path="/create-org" element={<OnboardingGate><CreateOrgPage /></OnboardingGate>} />
 
           {/* Root + dashboard */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

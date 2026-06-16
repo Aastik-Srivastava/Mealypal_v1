@@ -1,26 +1,35 @@
-import { useMemo } from 'react';
-
 import useAuthStore from '@/stores/authStore';
 import { calculateTargets } from '@/utils/bmrCalculator';
 import type { GenderType, GoalType } from '@/utils/bmrCalculator';
 
-export function useGoals() {
-  const profile = useAuthStore((state) => state.profile);
+export type MacroTargets = {
+  targetCalories: number;
+  targetProteinG: number;
+  targetCarbsG: number;
+  targetFatG: number;
+};
+
+export function useGoals(): { targets: MacroTargets | null; isOnboardingComplete: boolean } {
+  const profile = useAuthStore((s) => s.profile);
 
   const isOnboardingComplete = profile?.onboarding_status === 'completed';
 
-  const targets = useMemo(() => {
-    if (!profile?.height_cm || !profile?.weight_kg || !profile?.goal) {
-      return null;
-    }
+  if (
+    !profile ||
+    !profile.height_cm ||
+    !profile.weight_kg ||
+    !profile.gender ||
+    !profile.goal
+  ) {
+    return { targets: null, isOnboardingComplete };
+  }
 
-    return calculateTargets(
-      profile.gender as GenderType,
-      profile.height_cm,
-      profile.weight_kg,
-      profile.goal as GoalType,
-    );
-  }, [profile]);
+  const targets = calculateTargets(
+    profile.gender as GenderType,
+    profile.height_cm,
+    profile.weight_kg,
+    profile.goal as GoalType,
+  );
 
   return { targets, isOnboardingComplete };
 }

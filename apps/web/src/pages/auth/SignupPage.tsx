@@ -18,10 +18,17 @@ function SignupPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     clearError();
-    await signUp(email, password, fullName);
+    const hasSession = await signUp(email, password, fullName);
 
     if (!useAuthStore.getState().error) {
-      navigate('/onboarding', { replace: true });
+      if (hasSession) {
+        navigate('/onboarding', { replace: true });
+      } else {
+        navigate('/login', {
+          replace: true,
+          state: { message: 'Account created! Please sign in.' },
+        });
+      }
     }
   };
 

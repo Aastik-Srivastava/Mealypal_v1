@@ -1,4 +1,4 @@
-import type { Session, User } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 
 import { supabase } from '@/services/supabase';
 import type { Tables } from '@/types/database';
@@ -15,8 +15,8 @@ export async function signUp(
   email: string,
   password: string,
   fullName: string,
-): Promise<void> {
-  const { error } = await supabase.auth.signUp({
+): Promise<Session | null> {
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -29,6 +29,8 @@ export async function signUp(
   if (error) {
     throw new Error(`Sign up failed: ${error.message}`);
   }
+
+  return data.session;
 }
 
 export async function signIn(email: string, password: string): Promise<void> {
@@ -64,6 +66,10 @@ export async function getCurrentUser(): Promise<User | null> {
   const { data, error } = await supabase.auth.getUser();
 
   if (error) {
+    if (error.message.includes('Auth session missing')) {
+      return null;
+    }
+
     throw new Error(`Failed to get current user: ${error.message}`);
   }
 
@@ -97,11 +103,13 @@ export async function updateUserProfile(
   }
 }
 
-export function onAuthStateChange(callback: (user: User | null) => void): () => void {
+export function onAuthStateChange(
+  callback: (event: AuthChangeEvent, user: User | null) => void,
+): () => void {
   const {
     data: { subscription },
-  } = supabase.auth.onAuthStateChange((_event, session) => {
-    callback(session?.user ?? null);
+  } = supabase.auth.onAuthStateChange((event, session) => {
+    callback(event, session?.user ?? null);
   });
 
   return () => subscription.unsubscribe();

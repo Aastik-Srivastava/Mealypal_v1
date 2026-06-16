@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useOrgStore } from '@/stores/orgStore';
 
@@ -9,6 +10,8 @@ const roleBadgeClass = {
 
 function OrgSwitcher() {
   const [isOpen, setIsOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
   const allOrgs = useOrgStore((state) => state.allOrgs);
   const activeOrg = useOrgStore((state) => state.activeOrg);
   const activeRole = useOrgStore((state) => state.activeRole);
@@ -23,6 +26,15 @@ function OrgSwitcher() {
   }
 
   const currentRole = activeRole ?? 'member';
+
+  const redirectForRole = (role: 'admin' | 'member') => {
+    if (role === 'admin' && location.pathname.startsWith('/member')) {
+      navigate('/admin', { replace: true });
+    }
+    if (role === 'member' && location.pathname.startsWith('/admin')) {
+      navigate('/member/today', { replace: true });
+    }
+  };
 
   return (
     <div className="relative w-full max-w-xs">
@@ -56,8 +68,9 @@ function OrgSwitcher() {
                 key={org.id}
                 type="button"
                 className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm text-white transition hover:bg-slate-700"
-                onClick={() => {
-                  void setActiveOrg(org.id);
+                onClick={async () => {
+                  await setActiveOrg(org.id);
+                  redirectForRole(role);
                   setIsOpen(false);
                 }}
               >

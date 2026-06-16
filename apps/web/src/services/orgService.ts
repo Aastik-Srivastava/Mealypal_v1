@@ -7,7 +7,7 @@ type Organization = Tables<'organizations'>;
 type OrgMember = Tables<'org_members'>;
 type UserProfile = Tables<'user_profiles'>;
 type OrganizationMembershipRow = {
-  role: string;
+  role: 'admin' | 'member';
   organizations: Organization;
 };
 type OrgMemberProfileRow = OrgMember & {
@@ -34,22 +34,21 @@ const getOrgCodePrefix = (orgName: string) => {
   return firstWord.replace(/[^a-z0-9]/gi, '').toUpperCase() || 'ORG';
 };
 
-const orgCodeExists = async (orgCode: string): Promise<boolean> => {
-  const { data, error } = await db
-    .from('organizations')
-    .select('id')
-    .eq('org_code', orgCode)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Failed to check organization code: ${error.message}`);
-  }
-
-  return Boolean(data);
-};
-
 export async function generateUniqueOrgCode(orgName: string): Promise<string> {
   const prefix = getOrgCodePrefix(orgName);
+  const orgCodeExists = async (code: string): Promise<boolean> => {
+    const { data, error } = await supabase
+      .from('organizations')
+      .select('id')
+      .eq('org_code', code)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to check organization code: ${error.message}`);
+    }
+
+    return Boolean(data);
+  };
 
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const orgCode = `${prefix}${randomFourDigits()}`;
@@ -74,7 +73,7 @@ export async function createOrganization(
 ): Promise<Organization> {
   const orgCode = await generateUniqueOrgCode(data.name);
 
-  const { data: newOrg, error: orgError } = await db
+  const { data: newOrg, error: orgError } = await supabase
     .from('organizations')
     .insert({
       name: data.name,
@@ -83,21 +82,21 @@ export async function createOrganization(
       description: data.description ?? null,
       created_by: userId,
     })
-    .select('*')
+    .select()
     .single();
 
   if (orgError) {
-    throw new Error(`Failed to create organization: ${orgError.message}`);
+    throw new Error(orgError.message);
   }
 
-  const { error: memberError } = await db.from('org_members').insert({
+  const { error: memberError } = await supabase.from('org_members').insert({
     organization_id: newOrg.id,
     user_id: userId,
     role: 'admin',
   });
 
   if (memberError) {
-    throw new Error(`Failed to create organization membership: ${memberError.message}`);
+    throw new Error(memberError.message);
   }
 
   await logAction({
@@ -159,7 +158,7 @@ export async function joinOrganization(
 
 export async function getMyOrganizations(
   userId: string,
-): Promise<Array<Organization & { role: string }>> {
+): Promise<Array<Organization & { role: 'admin' | 'member' }>> {
   const { data, error } = await db
     .from('org_members')
     .select('role, organizations(*)')

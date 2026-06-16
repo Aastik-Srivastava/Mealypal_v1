@@ -19,7 +19,7 @@ import {
   type MatchStatus,
   type OrgFood,
 } from '@/services/foodService';
-import { downloadTemplate, parseMenuCSV, type CSVParseResult } from '@/utils/csvParser';
+import { downloadTemplate, parseMenuCSV, type CSVParseResult, type CSVRow } from '@/utils/csvParser';
 import FoodSearch from '@/components/food/FoodSearch';
 import FoodForm from '@/components/food/FoodForm';
 import MatchCard from '@/components/food/MatchCard';
@@ -60,6 +60,15 @@ type Pending = {
   mode: 'match' | 'fallback' | 'manual';
 };
 
+type CsvNeedsReview = {
+  rowNumber: number;
+  mealTypeId: string;
+  mealTypeName: string;
+  dayIndex: number;
+  foodNameRaw: string;
+  mode: 'fallback' | 'manual';
+};
+
 export default function MenuBuilderPage() {
   const user = useAuthStore((s) => s.user);
   const activeOrg = useOrgStore((s) => s.activeOrg);
@@ -89,6 +98,7 @@ export default function MenuBuilderPage() {
   const [csvResult, setCsvResult] = useState<CSVParseResult | null>(null);
   const [csvProcessing, setCsvProcessing] = useState(false);
   const [csvLog, setCsvLog] = useState<string[]>([]);
+  const [csvNeedsReview, setCsvNeedsReview] = useState<CsvNeedsReview[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ---- Data loading: ensure + fetch the week menu on load / org / week change ----
@@ -305,70 +315,191 @@ export default function MenuBuilderPage() {
   // ---- CSV ----
   const handleFileSelected = useCallback(async (file: File) => {
     setCsvLog([]);
+    setCsvNeedsReview([]);
     const result = await parseMenuCSV(file);
     setCsvResult(result);
   }, []);
 
   const handleProcessCsv = useCallback(async () => {
     if (!csvResult || !orgId) return;
+    const mealTypesSnapshot = [...mealTypes];
     setCsvProcessing(true);
-    const log: string[] = [];
+    setCsvNeedsReview([]);
+    const logEntries: Array<{ rowNumber: number; message: string }> = [];
+    const needsReview: CsvNeedsReview[] = [];
     try {
-      for (const row of csvResult.validRows) {
-        const mealType = mealTypes.find(
+      const processRow = async (row: CSVRow) => {
+        const mealType = mealTypesSnapshot.find(
           (m) => m.name.toLowerCase() === row.meal_type.toLowerCase(),
         );
         if (!mealType) {
-          log.push(`Row ${row.rowNumber}: unknown meal type "${row.meal_type}" — skipped.`);
-          continue;
+          return {
+            rowNumber: row.rowNumber,
+            message: `Row ${row.rowNumber}: unknown meal type "${row.meal_type}" — skipped.`,
+          };
         }
         const dayIndex = DAY_KEYS.indexOf(row.day_of_week as (typeof DAY_KEYS)[number]);
         if (dayIndex < 0) {
-          log.push(`Row ${row.rowNumber}: invalid day "${row.day_of_week}" — skipped.`);
-          continue;
+          return {
+            rowNumber: row.rowNumber,
+            message: `Row ${row.rowNumber}: invalid day "${row.day_of_week}" — skipped.`,
+          };
         }
 
+        const csvMacros =
+          row.calories != null && row.protein != null && row.carbs != null && row.fats != null
+            ? {
+                calories: row.calories,
+                protein: row.protein,
+                carbs: row.carbs,
+                fats: row.fats,
+              }
+            : null;
         const match = await matchFood(row.food_name, orgId);
         const matched =
           match.status === 'matched_global' || match.status === 'matched_local'
             ? match
             : null;
 
-        const macros = {
-          calories: row.calories ?? matched?.food?.calories ?? 0,
-          protein: row.protein ?? matched?.food?.protein ?? 0,
-          carbs: row.carbs ?? matched?.food?.carbs ?? 0,
-          fats: row.fats ?? matched?.food?.fats ?? 0,
-        };
+        if (!csvMacros && !matched) {
+          needsReview.push({
+            rowNumber: row.rowNumber,
+            mealTypeId: mealType.id,
+            mealTypeName: mealType.name,
+            dayIndex,
+            foodNameRaw: row.food_name,
+            mode: 'fallback',
+          });
+          return {
+            rowNumber: row.rowNumber,
+            message: `Row ${row.rowNumber}: "${row.food_name}" needs review before adding.`,
+          };
+        }
 
-        // Status: matched if resolved; manual if the CSV supplied macros; otherwise unmatched.
-        const status: MatchStatus = matched
-          ? matched.status
-          : row.calories != null
-            ? 'manual'
-            : 'unmatched';
+        const macros = csvMacros
+          ? csvMacros
+          : {
+              calories: matched!.food!.calories,
+              protein: matched!.food!.protein,
+              carbs: matched!.food!.carbs,
+              fats: matched!.food!.fats,
+            };
+        const status: MatchStatus = csvMacros ? 'manual' : matched!.status;
 
         await insertItem({
           mealType,
           dayIndex,
           foodNameRaw: row.food_name,
-          food: matched?.food,
-          source: matched?.source,
+          food: csvMacros ? undefined : matched!.food,
+          source: csvMacros ? undefined : matched!.source,
           status,
           macros,
         });
-        log.push(`Row ${row.rowNumber}: added "${row.food_name}" (${status}).`);
+        return {
+          rowNumber: row.rowNumber,
+          message: `Row ${row.rowNumber}: added "${row.food_name}" (${status}).`,
+        };
+      };
+
+      for (let start = 0; start < csvResult.validRows.length; start += 5) {
+        const batch = csvResult.validRows.slice(start, start + 5);
+        const batchLog = await Promise.all(batch.map((row) => processRow(row)));
+        logEntries.push(...batchLog);
       }
       await refresh();
       setCsvResult(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (e) {
-      log.push(`Stopped: ${e instanceof Error ? e.message : 'processing failed'}`);
+      logEntries.push({
+        rowNumber: Number.MAX_SAFE_INTEGER,
+        message: `Stopped: ${e instanceof Error ? e.message : 'processing failed'}`,
+      });
     } finally {
-      setCsvLog(log);
+      setCsvLog(
+        logEntries
+          .sort((a, b) => a.rowNumber - b.rowNumber)
+          .map((entry) => entry.message),
+      );
+      setCsvNeedsReview(needsReview.sort((a, b) => a.rowNumber - b.rowNumber));
       setCsvProcessing(false);
     }
   }, [csvResult, orgId, mealTypes, insertItem, refresh]);
+
+  const removeCsvReviewRow = useCallback((rowNumber: number) => {
+    setCsvNeedsReview((prev) => prev.filter((item) => item.rowNumber !== rowNumber));
+  }, []);
+
+  const setCsvReviewMode = useCallback((rowNumber: number, mode: CsvNeedsReview['mode']) => {
+    setCsvNeedsReview((prev) =>
+      prev.map((item) => (item.rowNumber === rowNumber ? { ...item, mode } : item)),
+    );
+  }, []);
+
+  const handleCsvReviewPick = useCallback(
+    async (review: CsvNeedsReview, food: Food | OrgFood, source: FoodSource) => {
+      const mealType = mealTypes.find((m) => m.id === review.mealTypeId);
+      if (!mealType) {
+        setLocalError(`Meal type "${review.mealTypeName}" is no longer available.`);
+        return;
+      }
+      setBusy(true);
+      try {
+        await insertItem({
+          mealType,
+          dayIndex: review.dayIndex,
+          foodNameRaw: review.foodNameRaw || food.name,
+          food,
+          source,
+          status: source === 'global' ? 'matched_global' : 'matched_local',
+        });
+        removeCsvReviewRow(review.rowNumber);
+        setCsvLog((prev) => [
+          ...prev,
+          `Row ${review.rowNumber}: added "${review.foodNameRaw}" after review (${
+            source === 'global' ? 'matched_global' : 'matched_local'
+          }).`,
+        ]);
+        await refresh();
+      } catch (e) {
+        setLocalError(e instanceof Error ? e.message : 'Failed to add reviewed CSV item.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [mealTypes, insertItem, removeCsvReviewRow, refresh],
+  );
+
+  const handleCsvReviewManualSave = useCallback(
+    async (review: CsvNeedsReview, orgFood: OrgFood) => {
+      const mealType = mealTypes.find((m) => m.id === review.mealTypeId);
+      if (!mealType) {
+        setLocalError(`Meal type "${review.mealTypeName}" is no longer available.`);
+        return;
+      }
+      setBusy(true);
+      try {
+        await insertItem({
+          mealType,
+          dayIndex: review.dayIndex,
+          foodNameRaw: review.foodNameRaw || orgFood.name,
+          food: orgFood,
+          source: 'local',
+          status: 'manual',
+        });
+        removeCsvReviewRow(review.rowNumber);
+        setCsvLog((prev) => [
+          ...prev,
+          `Row ${review.rowNumber}: added "${review.foodNameRaw}" after manual macro entry.`,
+        ]);
+        await refresh();
+      } catch (e) {
+        setLocalError(e instanceof Error ? e.message : 'Failed to add reviewed CSV item.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [mealTypes, insertItem, removeCsvReviewRow, refresh],
+  );
 
   // ---- Guards ----
   if (!activeOrg) {
@@ -663,6 +794,69 @@ export default function MenuBuilderPage() {
                 <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-400">
                   {csvLog.map((line, i) => (
                     <div key={i}>{line}</div>
+                  ))}
+                </div>
+              )}
+
+              {csvNeedsReview.length > 0 && (
+                <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-amber-200">
+                      Needs review ({csvNeedsReview.length})
+                    </h3>
+                    <p className="mt-1 text-xs text-amber-100/70">
+                      These CSV rows were not inserted because no macros were provided and no food
+                      match was found.
+                    </p>
+                  </div>
+
+                  {csvNeedsReview.map((review) => (
+                    <div
+                      key={review.rowNumber}
+                      className="space-y-3 rounded-lg border border-slate-700 bg-slate-900 p-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-medium text-slate-100">
+                            Row {review.rowNumber}: {review.foodNameRaw}
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-400">
+                            {DAY_LABELS[review.dayIndex]} · {review.mealTypeName}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCsvReviewMode(
+                              review.rowNumber,
+                              review.mode === 'manual' ? 'fallback' : 'manual',
+                            )
+                          }
+                          className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                        >
+                          {review.mode === 'manual' ? 'Search foods' : 'Enter macros'}
+                        </button>
+                      </div>
+
+                      {review.mode === 'fallback' ? (
+                        <FoodSearch
+                          orgId={orgId!}
+                          placeholder="Search foods..."
+                          onSelect={(food, source) =>
+                            void handleCsvReviewPick(review, food, source)
+                          }
+                        />
+                      ) : (
+                        <FoodForm
+                          orgId={orgId!}
+                          initialName={review.foodNameRaw}
+                          onSave={(orgFood) =>
+                            void handleCsvReviewManualSave(review, orgFood)
+                          }
+                          onCancel={() => setCsvReviewMode(review.rowNumber, 'fallback')}
+                        />
+                      )}
+                    </div>
                   ))}
                 </div>
               )}

@@ -63,27 +63,30 @@ export async function getOrCreateWeekMenu(
 ): Promise<Menu> {
   const weekStartStr = toDateString(weekStart);
 
+  const { data: created, error: insertError } = await supabase
+    .from('menus')
+    .upsert(
+      {
+        organization_id: orgId,
+        week_start_date: weekStartStr,
+        name: `Week of ${formatHuman(weekStart)}`,
+        created_by: createdBy,
+      },
+      { onConflict: 'organization_id,week_start_date', ignoreDuplicates: true },
+    )
+    .select('*')
+    .maybeSingle();
+  check(insertError, 'getOrCreateWeekMenu/upsert');
+  if (created) return created as Menu;
+
   const { data: existing, error: selectError } = await supabase
     .from('menus')
     .select('*')
     .eq('organization_id', orgId)
     .eq('week_start_date', weekStartStr)
-    .maybeSingle();
-  check(selectError, 'getOrCreateWeekMenu/select');
-  if (existing) return existing;
-
-  const { data: created, error: insertError } = await supabase
-    .from('menus')
-    .insert({
-      organization_id: orgId,
-      week_start_date: weekStartStr,
-      name: `Week of ${formatHuman(weekStart)}`,
-      created_by: createdBy,
-    })
-    .select('*')
     .single();
-  check(insertError, 'getOrCreateWeekMenu/insert');
-  return created as Menu;
+  check(selectError, 'getOrCreateWeekMenu/select-existing');
+  return existing as Menu;
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,11 +1,13 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import useAuthStore from '@/stores/authStore';
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = (location.state as { message?: string } | null)?.message;
   const { session, signIn, isLoading, error, clearError } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,6 +38,12 @@ function LoginPage() {
         </div>
 
         <form className="space-y-5" onSubmit={handleSubmit}>
+          {successMessage ? (
+            <div className="rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-200">
+              {successMessage}
+            </div>
+          ) : null}
+
           <label className="block">
             <span className="text-sm font-medium text-slate-200">Email</span>
             <input
