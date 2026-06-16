@@ -22,6 +22,7 @@ export type Database = {
           target_carbs_g: number | null;
           target_fat_g: number | null;
           onboarding_status: 'not_started' | 'in_progress' | 'completed';
+          approved_to_create_org: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -37,6 +38,7 @@ export type Database = {
           target_carbs_g?: number | null;
           target_fat_g?: number | null;
           onboarding_status?: 'not_started' | 'in_progress' | 'completed';
+          approved_to_create_org?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -52,6 +54,7 @@ export type Database = {
           target_carbs_g?: number | null;
           target_fat_g?: number | null;
           onboarding_status?: 'not_started' | 'in_progress' | 'completed';
+          approved_to_create_org?: boolean;
           created_at?: string;
           updated_at?: string;
         };

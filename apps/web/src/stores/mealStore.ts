@@ -11,6 +11,7 @@ import {
   removeItemLog as removeItemLogService,
 } from '@/services/mealLogService';
 import type { MacroTotals, MealLogCustomItem } from '@/services/mealLogService';
+import type { NestedMenuItem } from '@/types/menu';
 
 type MealState = {
   confirmedItemIds: Set<string>;
@@ -34,39 +35,52 @@ type MealState = {
 
 const EMPTY_TOTALS: MacroTotals = { calories: 0, protein: 0, carbs: 0, fat: 0 };
 
-/**
- * Private helper — recomputes daily totals from scratch.
- *
- * Logged menu items only carry their id here, so their macros are read from
- * menuStore.todaySlots (the loaded day view). Custom items carry their own
- * calories + protein. This means the menu portion of the totals is only
- * accurate once menuStore.fetchTodayMenu has populated todaySlots.
- */
-function computeTotals(
+function getConfirmedMenuItems(confirmedIds: Set<string>): NestedMenuItem[] {
+  const todaySlots = useMenuStore.getState().todaySlots;
+  if (!todaySlots) return [];
+
+  return todaySlots.slots.flatMap((slot) =>
+    slot.items.filter((item) => confirmedIds.has(item.id)),
+  );
+}
+
+function recalculateTotals(
+  confirmedItems: NestedMenuItem[],
+  customItems: MealLogCustomItem[],
+): MacroTotals {
+  const fromMenu = confirmedItems.reduce(
+    (acc, item) => ({
+      calories: acc.calories + item.calories,
+      protein: acc.protein + item.protein,
+      carbs: acc.carbs + item.carbs,
+      fat: acc.fat + item.fats,
+    }),
+    { ...EMPTY_TOTALS },
+  );
+
+  const fromCustom = customItems.reduce(
+    (acc, item) => ({
+      calories: acc.calories + item.calories,
+      protein: acc.protein + item.protein_g,
+      carbs: 0,
+      fat: 0,
+    }),
+    { ...EMPTY_TOTALS },
+  );
+
+  return {
+    calories: fromMenu.calories + fromCustom.calories,
+    protein: fromMenu.protein + fromCustom.protein,
+    carbs: fromMenu.carbs + fromCustom.carbs,
+    fat: fromMenu.fat + fromCustom.fat,
+  };
+}
+
+function recalculateDailyTotals(
   confirmedIds: Set<string>,
   customItems: MealLogCustomItem[],
 ): MacroTotals {
-  const totals: MacroTotals = { ...EMPTY_TOTALS };
-
-  const todaySlots = useMenuStore.getState().todaySlots;
-  if (todaySlots) {
-    for (const slot of todaySlots.slots) {
-      for (const item of slot.items) {
-        if (!confirmedIds.has(item.id)) continue;
-        totals.calories += item.calories;
-        totals.protein += item.protein;
-        totals.carbs += item.carbs;
-        totals.fat += item.fats;
-      }
-    }
-  }
-
-  for (const c of customItems) {
-    totals.calories += c.calories ?? 0;
-    totals.protein += c.protein_g ?? 0;
-  }
-
-  return totals;
+  return recalculateTotals(getConfirmedMenuItems(confirmedIds), customItems);
 }
 
 const useMealStore = create<MealState>((set, get) => ({
@@ -96,7 +110,7 @@ const useMealStore = create<MealState>((set, get) => ({
         confirmedItemIds,
         logIdByMenuItemId,
         customItems: customLogs,
-        dailyTotals: computeTotals(confirmedItemIds, customLogs),
+        dailyTotals: recalculateDailyTotals(confirmedItemIds, customLogs),
         isLoading: false,
       });
     } catch (e) {
@@ -123,7 +137,7 @@ const useMealStore = create<MealState>((set, get) => ({
     nextIds.add(menuItemId);
     set({
       confirmedItemIds: nextIds,
-      dailyTotals: computeTotals(nextIds, get().customItems),
+      dailyTotals: recalculateDailyTotals(nextIds, get().customItems),
       error: null,
     });
 
@@ -160,7 +174,7 @@ const useMealStore = create<MealState>((set, get) => ({
     set({
       confirmedItemIds: nextIds,
       logIdByMenuItemId: nextMap,
-      dailyTotals: computeTotals(nextIds, get().customItems),
+      dailyTotals: recalculateDailyTotals(nextIds, get().customItems),
       error: null,
     });
 
@@ -187,7 +201,7 @@ const useMealStore = create<MealState>((set, get) => ({
       const customItems = [...get().customItems, row];
       set({
         customItems,
-        dailyTotals: computeTotals(get().confirmedItemIds, customItems),
+        dailyTotals: recalculateDailyTotals(get().confirmedItemIds, customItems),
       });
     } catch (e) {
       set({ error: e instanceof Error ? e.message : 'Failed to add custom item.' });
@@ -201,7 +215,7 @@ const useMealStore = create<MealState>((set, get) => ({
       const customItems = get().customItems.filter((c) => c.id !== id);
       set({
         customItems,
-        dailyTotals: computeTotals(get().confirmedItemIds, customItems),
+        dailyTotals: recalculateDailyTotals(get().confirmedItemIds, customItems),
       });
     } catch (e) {
       set({ error: e instanceof Error ? e.message : 'Failed to remove custom item.' });

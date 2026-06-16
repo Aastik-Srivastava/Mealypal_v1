@@ -26,24 +26,15 @@ const ADMIN_NAV: NavItem[] = [
   { to: '/admin/audit-log', label: 'Audit Log' },
 ];
 
-const SUPERADMIN_NAV: NavItem[] = [
-  { to: '/superadmin/foods', label: 'Global Foods' },
-  { to: '/superadmin/aliases', label: 'Aliases' },
-  { to: '/superadmin/organizations', label: 'Organizations' },
-];
-
 export default function Sidebar({ onNavigate }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
 
   const profile = useAuthStore((s) => s.profile);
-  // activeRole is a real orgStore field; super-admin is still a custom check (see App.tsx).
   const role = useOrgStore((s) => s.activeRole);
-  const isSuper = useAuthStore((s) =>
-    Boolean((s as any).profile?.is_super_admin ?? (s as any).isSuperAdmin),
-  );
+  const isSuper = useAuthStore((s) => s.isSuperAdmin);
 
-  const nav = isSuper ? SUPERADMIN_NAV : role === 'admin' ? ADMIN_NAV : MEMBER_NAV;
+  const nav = role === 'admin' ? ADMIN_NAV : MEMBER_NAV;
   const roleLabel = isSuper ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Member';
 
   function isActive(to: string): boolean {
@@ -52,8 +43,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   }
 
   async function handleSignOut() {
-    const signOut = (useAuthStore.getState() as any).signOut;
-    if (typeof signOut === 'function') await signOut();
+    await useAuthStore.getState().signOut();
     navigate('/login');
   }
 
@@ -94,6 +84,22 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
           );
         })}
       </nav>
+
+      {isSuper ? (
+        <div className="px-3 pb-3">
+          <Link
+            to="/superadmin/foods"
+            onClick={onNavigate}
+            className={`block rounded-md px-3 py-1.5 text-xs font-medium transition ${
+              location.pathname.startsWith('/superadmin')
+                ? 'bg-amber-500/10 text-amber-300'
+                : 'text-slate-500 hover:bg-slate-800 hover:text-amber-300'
+            }`}
+          >
+            Super Admin
+          </Link>
+        </div>
+      ) : null}
 
       {/* User + sign out */}
       <div className="border-t border-slate-800 p-3">

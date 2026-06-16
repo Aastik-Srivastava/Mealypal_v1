@@ -1,9 +1,9 @@
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import JoinOrgForm from '@/components/org/JoinOrgForm';
-import { updateUserProfile } from '@/services/authService';
+import { getUserProfile, updateUserProfile } from '@/services/authService';
 import useAuthStore from '@/stores/authStore';
 import { useOrgStore } from '@/stores/orgStore';
 import { calculateTargets } from '@/utils/bmrCalculator';
@@ -28,10 +28,15 @@ const goalOptions: Array<{
 
 function OnboardingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
+  const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
   const allOrgs = useOrgStore((state) => state.allOrgs);
-  const [step, setStep] = useState<1 | 2>(1);
+  const activeRole = useOrgStore((state) => state.activeRole);
+  const fetchMyOrgs = useOrgStore((state) => state.fetchMyOrgs);
+  const initialStep = (location.state as { step?: 1 | 2 } | null)?.step ?? 1;
+  const [step, setStep] = useState<1 | 2>(initialStep);
   const [showJoinForm, setShowJoinForm] = useState(false);
   const [gender, setGender] = useState<GenderType>(profile?.gender ?? 'other');
   const [heightCm, setHeightCm] = useState(profile?.height_cm?.toString() ?? '');
@@ -39,6 +44,7 @@ function OnboardingPage() {
   const [goal, setGoal] = useState<GoalType>(profile?.goal ?? 'maintain');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const canCreateOrg = profile?.approved_to_create_org === true;
 
   const targets = useMemo(() => {
     const height = Number(heightCm);
@@ -65,6 +71,12 @@ function OnboardingPage() {
       return;
     }
 
+    if (!isSuperAdmin && allOrgs.length === 0) {
+      setError('Join or create an organization before finishing onboarding.');
+      setStep(1);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -81,15 +93,19 @@ function OnboardingPage() {
       };
 
       await updateUserProfile(user.id, nextProfile);
+      const refreshedProfile = await getUserProfile(user.id);
       useAuthStore.setState((state) => ({
-        profile: state.profile
-          ? {
-              ...state.profile,
-              ...nextProfile,
-            }
-          : null,
+        profile: refreshedProfile ?? (state.profile ? { ...state.profile, ...nextProfile } : null),
       }));
-      navigate('/member/today', { replace: true });
+      await fetchMyOrgs(user.id);
+
+      const nextRole = useOrgStore.getState().activeRole ?? activeRole;
+      const destination = isSuperAdmin
+        ? '/superadmin/foods'
+        : nextRole === 'admin'
+          ? '/admin'
+          : '/member/today';
+      navigate(destination, { replace: true });
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -123,47 +139,72 @@ function OnboardingPage() {
               </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <button
-                type="button"
-                className="rounded-lg border border-slate-700 bg-slate-900 p-5 text-left transition hover:border-green-500 hover:bg-slate-900/80"
-                onClick={() => setShowJoinForm((value) => !value)}
-              >
-                <h3 className="text-lg font-semibold">Join Existing Organization</h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  Use a join code shared by your hostel or university admin.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                className="rounded-lg border border-slate-700 bg-slate-900 p-5 text-left transition hover:border-green-500 hover:bg-slate-900/80"
-                onClick={() => navigate('/create-org')}
-              >
-                <h3 className="text-lg font-semibold">Create New Organization</h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  Start a new institution workspace and become its admin.
-                </p>
-              </button>
-            </div>
-
-            {showJoinForm ? (
-              <div className="mt-5">
-                <JoinOrgForm onSuccess={() => setShowJoinForm(false)} />
-              </div>
-            ) : null}
-
             {allOrgs.length > 0 ? (
-              <div className="mt-6 flex justify-end">
+              <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-5">
+                <h3 className="text-lg font-semibold">
+                  You&apos;re in {allOrgs[0].name}
+                </h3>
+                <p className="mt-2 text-sm text-slate-300">
+                  Continue to complete your nutrition profile.
+                </p>
                 <button
                   type="button"
-                  className="rounded-md bg-green-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400"
+                  className="mt-5 rounded-md bg-green-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400"
                   onClick={() => setStep(2)}
                 >
                   Continue
                 </button>
               </div>
-            ) : null}
+            ) : (
+              <>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <button
+                    type="button"
+                    className="rounded-lg border border-slate-700 bg-slate-900 p-5 text-left transition hover:border-green-500 hover:bg-slate-900/80"
+                    onClick={() => setShowJoinForm((value) => !value)}
+                  >
+                    <h3 className="text-lg font-semibold">Join Existing Organization</h3>
+                    <p className="mt-2 text-sm text-slate-400">
+                      Use a join code shared by your hostel or university admin.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`rounded-lg border p-5 text-left transition ${
+                      canCreateOrg
+                        ? 'border-slate-700 bg-slate-900 hover:border-green-500 hover:bg-slate-900/80'
+                        : 'cursor-not-allowed border-slate-800 bg-slate-900/50 opacity-60'
+                    }`}
+                    onClick={() => navigate('/create-org')}
+                    disabled={!canCreateOrg}
+                  >
+                    <h3 className="text-lg font-semibold text-white">
+                      Create New Organization
+                    </h3>
+                    <p className="mt-2 text-sm text-slate-400">
+                      Start a new institution workspace and become its admin.
+                    </p>
+                    {!canCreateOrg ? (
+                      <p className="mt-3 text-xs text-slate-500">
+                        Organization creation requires approval. Contact support to get access.
+                      </p>
+                    ) : null}
+                  </button>
+                </div>
+
+                {showJoinForm ? (
+                  <div className="mt-5">
+                    <JoinOrgForm
+                      onSuccess={() => {
+                        setShowJoinForm(false);
+                        setStep(2);
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </>
+            )}
           </div>
         ) : (
           <form
