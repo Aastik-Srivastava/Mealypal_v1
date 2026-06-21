@@ -1,5 +1,6 @@
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import useAuthStore from '@/stores/authStore';
-import { calculateTargets } from '@/utils/bmrCalculator';
+import { AGE_DEFAULT, calculateTargets } from '@/utils/bmrCalculator';
 import type { GenderType, GoalType } from '@/utils/bmrCalculator';
 
 export type MacroTargets = {
@@ -9,8 +10,24 @@ export type MacroTargets = {
   targetFatG: number;
 };
 
-export function useGoals(): { targets: MacroTargets | null; isOnboardingComplete: boolean } {
+export type GoalsTier = 'basic' | 'personalized';
+
+export function useGoals(): {
+  targets: MacroTargets | null;
+  isOnboardingComplete: boolean;
+  tier: GoalsTier;
+  isLoading: boolean;
+} {
+  const { enabled: hasPersonalized, isLoading } = useFeatureFlag('student.personalized_nutrition');
   const profile = useAuthStore((s) => s.profile);
+
+  if (isLoading) {
+    return { targets: null, isOnboardingComplete: false, tier: 'basic', isLoading: true };
+  }
+
+  if (!hasPersonalized) {
+    return { targets: null, isOnboardingComplete: true, tier: 'basic', isLoading: false };
+  }
 
   const isOnboardingComplete = profile?.onboarding_status === 'completed';
 
@@ -21,15 +38,16 @@ export function useGoals(): { targets: MacroTargets | null; isOnboardingComplete
     !profile.gender ||
     !profile.goal
   ) {
-    return { targets: null, isOnboardingComplete };
+    return { targets: null, isOnboardingComplete, tier: 'personalized', isLoading: false };
   }
 
   const targets = calculateTargets(
     profile.gender as GenderType,
     profile.height_cm,
     profile.weight_kg,
+    profile.age ?? AGE_DEFAULT,
     profile.goal as GoalType,
   );
 
-  return { targets, isOnboardingComplete };
+  return { targets, isOnboardingComplete, tier: 'personalized', isLoading: false };
 }

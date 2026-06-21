@@ -43,14 +43,32 @@ export async function updateMealType(
 
 /** Writes display_order = array index for each id (batch). */
 export async function reorderMealTypes(orderedIds: string[]): Promise<void> {
-  const results = await Promise.all(
+  const results = await Promise.allSettled(
     orderedIds.map((id, i) =>
       supabase.from('meal_type_configs').update({ display_order: i }).eq('id', id),
     ),
   );
-  const failed = results.find((r) => r.error);
-  if (failed?.error) {
-    throw new Error(`[mealTypeService] reorderMealTypes: ${failed.error.message}`);
+
+  const failed = results.flatMap((result, index) => {
+    const mealTypeId = orderedIds[index];
+
+    if (result.status === 'rejected') {
+      return [{ mealTypeId, error: result.reason instanceof Error ? result.reason.message : String(result.reason) }];
+    }
+
+    if (result.value.error) {
+      return [{ mealTypeId, error: result.value.error.message }];
+    }
+
+    return [];
+  });
+
+  if (failed.length > 0) {
+    throw new Error(
+      `Failed to reorder ${failed.length} of ${orderedIds.length} meal types: [` +
+        failed.map(({ mealTypeId, error }) => `${mealTypeId}: ${error}`).join(', ') +
+        ']',
+    );
   }
 }
 

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { getMyOrganizations } from '@/services/orgService';
 import { supabase } from '@/services/supabase';
+import { useFeatureFlagStore } from '@/stores/featureFlagStore';
 import useMenuStore from '@/stores/menuStore';
 import type { Tables } from '@/types/database';
 
@@ -72,6 +73,7 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
       const selectedOrg = get().allOrgs.find((org) => org.id === orgId);
 
       if (!selectedOrg) {
+        useFeatureFlagStore.getState().clearFeatureFlags();
         set({ activeOrg: null, activeRole: null, mealTypes: [] });
         return;
       }
@@ -100,6 +102,7 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
 
   clearOrgs: () => {
     useMenuStore.getState().clearMenu();
+    useFeatureFlagStore.getState().clearFeatureFlags();
     set(initialState);
   },
 }));

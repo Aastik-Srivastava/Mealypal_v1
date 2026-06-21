@@ -14,6 +14,7 @@ interface MealSlotProps {
   onAddCustom: () => void;
   customItems?: MealLogCustomItem[];
   onRemoveCustom?: (id: string) => void;
+  emphasizeMacros?: boolean;
 }
 
 export default function MealSlot({
@@ -24,6 +25,7 @@ export default function MealSlot({
   onAddCustom,
   customItems = [],
   onRemoveCustom,
+  emphasizeMacros = false,
 }: MealSlotProps) {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -64,6 +66,7 @@ export default function MealSlot({
               item={item}
               isConfirmed={confirmedItemIds.has(item.id)}
               isLoading={loadingItemIds.has(item.id)}
+              emphasizeMacros={emphasizeMacros}
               onToggle={() => onItemToggle(item.id)}
             />
           ))}

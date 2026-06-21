@@ -11,6 +11,7 @@
 
 import { supabase } from '@/services/supabase';
 import { logAction } from '@/services/auditService';
+import { classifyDietType } from '@/utils/dietClassifier';
 import { normalizeText } from '@/utils/foodMatcher';
 import type { Tables } from '@/types/database';
 import type { MatchStatus } from '@/types/food';
@@ -217,6 +218,7 @@ export async function createOrgFood(
     .insert({
       organization_id: orgId,
       name: data.name.trim(),
+      diet_type: classifyDietType(data.name),
       calories: data.calories,
       protein: data.protein,
       carbs: data.carbs,

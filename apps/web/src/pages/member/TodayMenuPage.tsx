@@ -37,12 +37,13 @@ export default function TodayMenuPage() {
   const removeCustomItem = useMealStore((s) => s.removeCustomItem);
 
   // targets is null until the member has set goals / finished onboarding.
-  const { targets } = useGoals();
+  const { targets, tier, isLoading: goalsLoading } = useGoals();
 
   // Per-item spinner state lives here (the store only tracks a global flag).
   const [loadingItemIds, setLoadingItemIds] = useState<Set<string>>(new Set());
   // Which slot's "add custom" sheet is open (null = closed).
   const [customFormSlot, setCustomFormSlot] = useState<string | null>(null);
+  const [vegetarianOnly, setVegetarianOnly] = useState(false);
 
   // Load menu first, then logs — logged-item macros are derived from the
   // menu in todaySlots. Re-runs whenever the active org changes.
@@ -94,7 +95,14 @@ export default function TodayMenuPage() {
   }
 
   const slots = todaySlots
-    ? [...todaySlots.slots].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+    ? [...todaySlots.slots]
+        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+        .map((slot) => ({
+          ...slot,
+          items: vegetarianOnly
+            ? slot.items.filter((item) => item.diet_type === 'veg')
+            : slot.items,
+        }))
     : [];
 
   const error = menuError ?? mealError;
@@ -107,26 +115,43 @@ export default function TodayMenuPage() {
         <h1 className="mt-0.5 text-xl font-semibold">Today&rsquo;s Progress</h1>
       </header>
 
-      {targets ? (
+      {goalsLoading ? (
+        <div className="mb-8 grid grid-cols-4 gap-2" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-800" />
+          ))}
+        </div>
+      ) : tier !== 'basic' && targets ? (
         <div className="mb-8 grid grid-cols-4 gap-2">
           <MacroRing label="Calories" current={dailyTotals.calories} target={targets.targetCalories} unit="kcal" color="var(--ring-cal, #22c55e)" />
           <MacroRing label="Protein" current={dailyTotals.protein} target={targets.targetProteinG} unit="g" color="var(--ring-pro, #38bdf8)" />
           <MacroRing label="Carbs" current={dailyTotals.carbs} target={targets.targetCarbsG} unit="g" color="var(--ring-carb, #f59e0b)" />
           <MacroRing label="Fat" current={dailyTotals.fat} target={targets.targetFatG} unit="g" color="var(--ring-fat, #c084fc)" />
         </div>
-      ) : (
+      ) : tier !== 'basic' ? (
         <div className="mb-8 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3 text-sm text-slate-300">
           Complete your profile to see macro targets.{' '}
           <Link className="font-medium text-green-400 hover:text-green-300" to="/member/goals">
             Go to goals
           </Link>
         </div>
-      )}
+      ) : null}
 
       {/* ---- Middle: org header + slots ---- */}
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-slate-200">{orgName ?? "Today's Menu"}</h2>
-        {/* Drop in your <OrgSwitcher /> here when ready. */}
+        <label className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-slate-300">
+          <span>Vegetarian Only</span>
+          <input
+            type="checkbox"
+            checked={vegetarianOnly}
+            onChange={(event) => setVegetarianOnly(event.target.checked)}
+            className="peer sr-only"
+          />
+          <span className="relative h-5 w-9 rounded-full bg-slate-700 transition peer-checked:bg-green-500">
+            <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-4" />
+          </span>
+        </label>
       </div>
 
       {error && (
@@ -153,6 +178,7 @@ export default function TodayMenuPage() {
                 onAddCustom={() => setCustomFormSlot(mealTypeName)}
                 customItems={customItems.filter((c) => c.meal_type_name === mealTypeName)}
                 onRemoveCustom={removeCustomItem}
+                emphasizeMacros={!goalsLoading && tier === 'basic'}
               />
             );
           })}

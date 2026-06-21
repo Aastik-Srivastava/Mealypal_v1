@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 
 import ProtectedRoute from '@/components/shared/ProtectedRoute';
 import AppLayout from '@/components/layout/AppLayout';
 import useAuthStore from '@/stores/authStore';
+import { useFeatureFlagStore } from '@/stores/featureFlagStore';
 import { useOrgStore } from '@/stores/orgStore';
 
 /* ----------------------------------------------------------------------------
@@ -89,6 +90,9 @@ function OnboardingGate({ children }: { children: ReactNode }) {
 function RoleHome() {
   const role = useRole();
   const isSuper = useIsSuperAdmin();
+  const isOrgLoading = useOrgStore((s) => s.isLoading);
+
+  if (isOrgLoading) return <FullPageSpinner />;
   if (isSuper) return <Navigate to="/superadmin/foods" replace />;
   if (role === 'admin') return <Navigate to="/admin" replace />;
   if (role === 'member') return <Navigate to="/member/today" replace />;
@@ -99,6 +103,9 @@ function RoleHome() {
 function RoleGate({ allow }: { allow: Role | 'superadmin' }) {
   const role = useRole();
   const isSuper = useIsSuperAdmin();
+  const isOrgLoading = useOrgStore((s) => s.isLoading);
+
+  if (isOrgLoading) return <FullPageSpinner />;
   if (allow === 'superadmin') {
     return isSuper ? <Outlet /> : <Navigate to="/dashboard" replace />;
   }
@@ -111,10 +118,32 @@ function RoleGate({ allow }: { allow: Role | 'superadmin' }) {
 /* ---------------------------------- App ---------------------------------- */
 function App() {
   const initialize = useAuthStore((state) => state.initialize);
+  const user = useAuthStore((state) => state.user);
+  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const loadFeatureFlags = useFeatureFlagStore((state) => state.loadFeatureFlags);
+  const clearFeatureFlags = useFeatureFlagStore((state) => state.clearFeatureFlags);
+  const loadedFeatureFlagContext = useRef<string | null>(null);
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    if (!user || !activeOrg) {
+      loadedFeatureFlagContext.current = null;
+      clearFeatureFlags();
+      return;
+    }
+
+    const contextKey = `${user.id}:${activeOrg.id}`;
+
+    if (loadedFeatureFlagContext.current === contextKey) {
+      return;
+    }
+
+    loadedFeatureFlagContext.current = contextKey;
+    void loadFeatureFlags(user.id, activeOrg.id);
+  }, [activeOrg, clearFeatureFlags, loadFeatureFlags, user]);
 
   return (
     <BrowserRouter>

@@ -69,6 +69,20 @@ type CsvNeedsReview = {
   mode: 'fallback' | 'manual';
 };
 
+type CsvPreparedRow = {
+  row: CSVRow;
+  mealType: MealType;
+  dayIndex: number;
+  slotKey: string;
+};
+
+type CsvProcessResult = {
+  rowNumber: number;
+  message: string;
+};
+
+const csvSlotKey = (dayIndex: number, mealTypeId: string) => `${dayIndex}-${mealTypeId}`;
+
 export default function MenuBuilderPage() {
   const user = useAuthStore((s) => s.user);
   const activeOrg = useOrgStore((s) => s.activeOrg);
@@ -328,22 +342,71 @@ export default function MenuBuilderPage() {
     const logEntries: Array<{ rowNumber: number; message: string }> = [];
     const needsReview: CsvNeedsReview[] = [];
     try {
-      const processRow = async (row: CSVRow) => {
+      const preparedRows: CsvPreparedRow[] = [];
+
+      for (const row of csvResult.validRows) {
         const mealType = mealTypesSnapshot.find(
           (m) => m.name.toLowerCase() === row.meal_type.toLowerCase(),
         );
         if (!mealType) {
-          return {
+          logEntries.push({
             rowNumber: row.rowNumber,
             message: `Row ${row.rowNumber}: unknown meal type "${row.meal_type}" — skipped.`,
-          };
+          });
+          continue;
         }
+
         const dayIndex = DAY_KEYS.indexOf(row.day_of_week as (typeof DAY_KEYS)[number]);
         if (dayIndex < 0) {
-          return {
+          logEntries.push({
             rowNumber: row.rowNumber,
             message: `Row ${row.rowNumber}: invalid day "${row.day_of_week}" — skipped.`,
-          };
+          });
+          continue;
+        }
+
+        preparedRows.push({
+          row,
+          mealType,
+          dayIndex,
+          slotKey: csvSlotKey(dayIndex, mealType.id),
+        });
+      }
+
+      const slotIdsByKey = new Map<string, string>();
+      const uniqueSlots = new Map<string, { mealType: MealType; dayIndex: number }>();
+
+      for (const prepared of preparedRows) {
+        if (!uniqueSlots.has(prepared.slotKey)) {
+          uniqueSlots.set(prepared.slotKey, {
+            mealType: prepared.mealType,
+            dayIndex: prepared.dayIndex,
+          });
+        }
+      }
+
+      for (const [slotKey, { mealType, dayIndex }] of uniqueSlots) {
+        const slotId = await ensureSlotId(mealType, dayIndex);
+        slotIdsByKey.set(slotKey, slotId);
+      }
+
+      const displayOrderBySlotId = new Map<string, number>();
+      for (const [slotKey, slotId] of slotIdsByKey) {
+        const prepared = preparedRows.find((row) => row.slotKey === slotKey);
+        const existingCount =
+          currentWeekMenu?.days
+            .find((day) => day.day_of_week === DAY_KEYS[prepared?.dayIndex ?? 0])
+            ?.slots.find((slot) => slot.meal_type_config_id === prepared?.mealType.id)
+            ?.items.length ?? 0;
+        displayOrderBySlotId.set(slotId, existingCount);
+      }
+
+      const processRow = async (prepared: CsvPreparedRow): Promise<CsvProcessResult> => {
+        const { row, mealType, dayIndex, slotKey } = prepared;
+        const slotId = slotIdsByKey.get(slotKey);
+
+        if (!slotId) {
+          throw new Error(`Row ${row.rowNumber}: missing slot for "${row.meal_type}".`);
         }
 
         const csvMacros =
@@ -386,26 +449,50 @@ export default function MenuBuilderPage() {
             };
         const status: MatchStatus = csvMacros ? 'manual' : matched!.status;
 
-        await insertItem({
-          mealType,
-          dayIndex,
+        const displayOrder = displayOrderBySlotId.get(slotId) ?? 0;
+        displayOrderBySlotId.set(slotId, displayOrder + 1);
+
+        await addMenuItem(slotId, {
           foodNameRaw: row.food_name,
-          food: csvMacros ? undefined : matched!.food,
-          source: csvMacros ? undefined : matched!.source,
-          status,
-          macros,
+          globalFoodId: !csvMacros && matched!.source === 'global' ? matched!.food?.id : undefined,
+          orgFoodId: !csvMacros && matched!.source && matched!.source !== 'global'
+            ? matched!.food?.id
+            : undefined,
+          calories: macros.calories,
+          protein: macros.protein,
+          carbs: macros.carbs,
+          fats: macros.fats,
+          matchStatus: status,
+          displayOrder,
         });
+
         return {
           rowNumber: row.rowNumber,
           message: `Row ${row.rowNumber}: added "${row.food_name}" (${status}).`,
         };
       };
 
-      for (let start = 0; start < csvResult.validRows.length; start += 5) {
-        const batch = csvResult.validRows.slice(start, start + 5);
-        const batchLog = await Promise.all(batch.map((row) => processRow(row)));
-        logEntries.push(...batchLog);
+      for (let start = 0; start < preparedRows.length; start += 5) {
+        const batch = preparedRows.slice(start, start + 5);
+        const batchResults = await Promise.allSettled(batch.map((row) => processRow(row)));
+
+        batchResults.forEach((result, index) => {
+          const rowNumber = batch[index].row.rowNumber;
+
+          if (result.status === 'fulfilled') {
+            logEntries.push(result.value);
+            return;
+          }
+
+          const errorMessage =
+            result.reason instanceof Error ? result.reason.message : String(result.reason);
+          logEntries.push({
+            rowNumber,
+            message: `Row ${rowNumber}: failed — ${errorMessage}`,
+          });
+        });
       }
+
       await refresh();
       setCsvResult(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -423,7 +510,7 @@ export default function MenuBuilderPage() {
       setCsvNeedsReview(needsReview.sort((a, b) => a.rowNumber - b.rowNumber));
       setCsvProcessing(false);
     }
-  }, [csvResult, orgId, mealTypes, insertItem, refresh]);
+  }, [csvResult, orgId, mealTypes, ensureSlotId, currentWeekMenu, refresh]);
 
   const removeCsvReviewRow = useCallback((rowNumber: number) => {
     setCsvNeedsReview((prev) => prev.filter((item) => item.rowNumber !== rowNumber));

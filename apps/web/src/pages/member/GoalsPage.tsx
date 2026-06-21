@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useGoals } from '@/hooks/useGoals';
 import { updateUserProfile } from '@/services/authService';
 import useAuthStore from '@/stores/authStore';
-import { calculateTargets } from '@/utils/bmrCalculator';
+import { AGE_DEFAULT, calculateTargets } from '@/utils/bmrCalculator';
 import type { GenderType, GoalType } from '@/utils/bmrCalculator';
 
 const genderOptions: Array<{ label: string; value: GenderType }> = [
@@ -43,6 +43,7 @@ function GoalsPage() {
 
   const [isEditing, setIsEditing] = useState(false);
   const [gender, setGender] = useState<GenderType>(profile?.gender ?? 'other');
+  const [age, setAge] = useState(profile?.age?.toString() ?? '');
   const [heightCm, setHeightCm] = useState(profile?.height_cm?.toString() ?? '');
   const [weightKg, setWeightKg] = useState(profile?.weight_kg?.toString() ?? '');
   const [goal, setGoal] = useState<GoalType>(profile?.goal ?? 'maintain');
@@ -52,16 +53,18 @@ function GoalsPage() {
   const previewTargets = useMemo(() => {
     const height = Number(heightCm);
     const weight = Number(weightKg);
+    const parsedAge = Number(age);
 
     if (!height || !weight || height <= 0 || weight <= 0) {
       return null;
     }
 
-    return calculateTargets(gender, height, weight, goal);
-  }, [gender, goal, heightCm, weightKg]);
+    return calculateTargets(gender, height, weight, parsedAge || AGE_DEFAULT, goal);
+  }, [age, gender, goal, heightCm, weightKg]);
 
   const resetForm = () => {
     setGender(profile?.gender ?? 'other');
+    setAge(profile?.age?.toString() ?? '');
     setHeightCm(profile?.height_cm?.toString() ?? '');
     setWeightKg(profile?.weight_kg?.toString() ?? '');
     setGoal(profile?.goal ?? 'maintain');
@@ -97,6 +100,7 @@ function GoalsPage() {
     try {
       const nextProfile = {
         gender,
+        age: Number(age) || AGE_DEFAULT,
         height_cm: Number(heightCm),
         weight_kg: Number(weightKg),
         goal,
@@ -168,7 +172,21 @@ function GoalsPage() {
                 </div>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-3">
+                <label className="block">
+                  <span className="text-sm font-medium text-slate-200">Age</span>
+                  <input
+                    className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={age}
+                    onChange={(event) => setAge(event.target.value)}
+                    placeholder="21"
+                    required
+                  />
+                </label>
+
                 <label className="block">
                   <span className="text-sm font-medium text-slate-200">Height (cm)</span>
                   <input
@@ -258,7 +276,7 @@ function GoalsPage() {
                 </p>
               ) : (
                 <p className="mt-4 text-sm text-slate-400">
-                  Enter height and weight to preview your targets.
+                  Enter age, height, and weight to preview your targets.
                 </p>
               )}
             </aside>
@@ -268,6 +286,12 @@ function GoalsPage() {
             <section className="rounded-lg border border-slate-700 bg-slate-800 p-6 shadow-xl">
               <h2 className="text-xl font-semibold">Current stats</h2>
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
+                  <dt className="text-sm text-slate-400">Age</dt>
+                  <dd className="mt-1 text-lg font-medium">
+                    {profile?.age != null ? `${profile.age}` : '—'}
+                  </dd>
+                </div>
                 <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
                   <dt className="text-sm text-slate-400">Height</dt>
                   <dd className="mt-1 text-lg font-medium">

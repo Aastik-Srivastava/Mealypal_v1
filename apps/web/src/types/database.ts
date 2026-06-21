@@ -14,8 +14,10 @@ export type Database = {
           id: string;
           full_name: string;
           gender: 'male' | 'female' | 'other';
+          age: number | null;
           height_cm: number | null;
           weight_kg: number | null;
+          diet_preference: 'veg' | 'eggitarian' | 'non_veg' | null;
           goal: 'bulk' | 'maintain' | 'cut' | null;
           target_calories: number | null;
           target_protein_g: number | null;
@@ -30,8 +32,10 @@ export type Database = {
           id: string;
           full_name: string;
           gender: 'male' | 'female' | 'other';
+          age?: number | null;
           height_cm?: number | null;
           weight_kg?: number | null;
+          diet_preference?: 'veg' | 'eggitarian' | 'non_veg' | null;
           goal?: 'bulk' | 'maintain' | 'cut' | null;
           target_calories?: number | null;
           target_protein_g?: number | null;
@@ -46,8 +50,10 @@ export type Database = {
           id?: string;
           full_name?: string;
           gender?: 'male' | 'female' | 'other';
+          age?: number | null;
           height_cm?: number | null;
           weight_kg?: number | null;
+          diet_preference?: 'veg' | 'eggitarian' | 'non_veg' | null;
           goal?: 'bulk' | 'maintain' | 'cut' | null;
           target_calories?: number | null;
           target_protein_g?: number | null;
@@ -196,6 +202,7 @@ export type Database = {
           carbs: number;
           fats: number;
           serving_label: string | null;
+          diet_type: 'veg' | 'egg' | 'non_veg';
           created_by: string;
           created_at: string;
         };
@@ -208,6 +215,7 @@ export type Database = {
           carbs: number;
           fats: number;
           serving_label?: string | null;
+          diet_type?: 'veg' | 'egg' | 'non_veg';
           created_by: string;
           created_at?: string;
         };
@@ -220,6 +228,7 @@ export type Database = {
           carbs?: number;
           fats?: number;
           serving_label?: string | null;
+          diet_type?: 'veg' | 'egg' | 'non_veg';
           created_by?: string;
           created_at?: string;
         };
@@ -393,6 +402,7 @@ export type Database = {
           carbs: number;
           fats: number;
           match_status: 'matched_global' | 'matched_local' | 'manual' | 'unmatched';
+          diet_type: 'veg' | 'egg' | 'non_veg';
           display_order: number;
         };
         Insert: {
@@ -406,6 +416,7 @@ export type Database = {
           carbs: number;
           fats: number;
           match_status: 'matched_global' | 'matched_local' | 'manual' | 'unmatched';
+          diet_type?: 'veg' | 'egg' | 'non_veg';
           display_order: number;
         };
         Update: {
@@ -419,6 +430,7 @@ export type Database = {
           carbs?: number;
           fats?: number;
           match_status?: 'matched_global' | 'matched_local' | 'manual' | 'unmatched';
+          diet_type?: 'veg' | 'egg' | 'non_veg';
           display_order?: number;
         };
         Relationships: [];

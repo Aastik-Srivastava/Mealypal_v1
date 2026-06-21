@@ -1,3 +1,4 @@
+import DietBadge from '@/components/menu/DietBadge';
 import type { Tables } from '@/types/database';
 
 type MenuItem = Tables<'menu_items'>;
@@ -7,6 +8,7 @@ interface FoodItemProps {
   isConfirmed: boolean;
   onToggle: () => void;
   isLoading?: boolean;
+  emphasizeMacros?: boolean;
 }
 
 export default function FoodItem({
@@ -14,6 +16,7 @@ export default function FoodItem({
   isConfirmed,
   onToggle,
   isLoading = false,
+  emphasizeMacros = false,
 }: FoodItemProps) {
   return (
     <button
@@ -29,13 +32,28 @@ export default function FoodItem({
       <span className="shrink-0">{isConfirmed ? <CheckIcon /> : <EmptyCircleIcon />}</span>
 
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{item.food_name_raw}</span>
-        <span className={`block text-xs ${isConfirmed ? 'text-slate-300' : 'text-slate-400'}`}>
-          {item.protein}g P · {item.carbs}g C · {item.fats}g F
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="min-w-0 truncate text-sm font-medium">{item.food_name_raw}</span>
+          <DietBadge dietType={item.diet_type} />
         </span>
+        {emphasizeMacros ? (
+          <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-base font-semibold text-green-300">
+              {Math.round(item.calories)} kcal
+            </span>
+            <span className="text-sm font-semibold text-sky-300">{item.protein}g protein</span>
+            <span className={`text-xs ${isConfirmed ? 'text-slate-300' : 'text-slate-400'}`}>
+              {item.carbs}g C · {item.fats}g F
+            </span>
+          </span>
+        ) : (
+          <span className={`block text-xs ${isConfirmed ? 'text-slate-300' : 'text-slate-400'}`}>
+            {item.protein}g P · {item.carbs}g C · {item.fats}g F
+          </span>
+        )}
       </span>
 
-      <span className="shrink-0 text-sm font-semibold">
+      <span className={`shrink-0 font-semibold ${emphasizeMacros ? 'hidden' : 'text-sm'}`}>
         {Math.round(item.calories)}
         <span className="ml-1 text-xs font-normal text-slate-400">kcal</span>
       </span>

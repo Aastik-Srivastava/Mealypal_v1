@@ -8,6 +8,7 @@
 
 import { supabase } from '@/services/supabase';
 import { logAction } from '@/services/auditService';
+import { classifyDietType } from '@/utils/dietClassifier';
 import type { Tables } from '@/types/database';
 import type { NestedMenu, DailyView } from '@/types/menu';
 import type { MatchStatus } from '@/types/food';
@@ -232,6 +233,7 @@ export async function addMenuItem(
     .insert({
       menu_slot_id: menuSlotId,
       food_name_raw: params.foodNameRaw,
+      diet_type: classifyDietType(params.foodNameRaw),
       global_food_id: params.globalFoodId ?? null,
       org_food_id: params.orgFoodId ?? null,
       // Macros are snapshotted onto the item so historical menus stay accurate

@@ -15,9 +15,10 @@ export function calculateBMR(
   gender: GenderType,
   heightCm: number,
   weightKg: number,
+  age: number,
 ): number {
-  const male = 10 * weightKg + 6.25 * heightCm - 5 * AGE_DEFAULT + 5;
-  const female = 10 * weightKg + 6.25 * heightCm - 5 * AGE_DEFAULT - 161;
+  const male = 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
+  const female = 10 * weightKg + 6.25 * heightCm - 5 * age - 161;
 
   if (gender === 'male') return male;
   if (gender === 'female') return female;
@@ -32,9 +33,10 @@ export function calculateTargets(
   gender: GenderType,
   heightCm: number,
   weightKg: number,
+  age: number,
   goal: GoalType,
 ): NutritionTargets {
-  const bmr = calculateBMR(gender, heightCm, weightKg);
+  const bmr = calculateBMR(gender, heightCm, weightKg, age);
   const tdee = Math.round(bmr * ACTIVITY_MULTIPLIER);
   const targetCalories = goal === 'cut' ? tdee - 400 : goal === 'bulk' ? tdee + 350 : tdee;
   const targetProteinG = Math.round(1.8 * weightKg * 10) / 10;

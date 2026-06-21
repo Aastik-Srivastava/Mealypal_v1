@@ -1,4 +1,5 @@
 
+import { ensureUserProfile } from '@/services/authService';
 import { logAction } from '@/services/auditService';
 import { supabase } from '@/services/supabase';
 import type { Tables } from '@/types/database';
@@ -71,6 +72,8 @@ export async function createOrganization(
   data: CreateOrganizationData,
   userId: string,
 ): Promise<Organization> {
+  await ensureUserProfile(userId);
+
   const orgCode = await generateUniqueOrgCode(data.name);
 
   const { data: newOrg, error: orgError } = await supabase
@@ -112,6 +115,8 @@ export async function joinOrganization(
   orgCode: string,
   userId: string,
 ): Promise<Organization> {
+  await ensureUserProfile(userId);
+
   const normalizedOrgCode = orgCode.toUpperCase().trim();
   const { data: organization, error: orgError } = await db
     .from('organizations')
