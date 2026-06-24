@@ -42,7 +42,7 @@ export default function CustomFoodForm({ slotName, onSave, onClose }: CustomFood
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl border border-slate-700 bg-slate-900 p-5 text-white shadow-xl sm:rounded-2xl"
+        className="w-full max-w-md rounded-t-2xl border border-[#E8EDE8] bg-white p-5 text-[#1A1A1A] shadow-xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -50,13 +50,13 @@ export default function CustomFoodForm({ slotName, onSave, onClose }: CustomFood
         <div className="mb-4 flex items-start justify-between">
           <div>
             <h3 className="text-lg font-semibold">Add custom item</h3>
-            <p className="text-sm text-slate-400">for {slotName}</p>
+            <p className="text-sm text-[#555555]">for {slotName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-md p-1 text-[#555555] hover:bg-white hover:text-[#1A1A1A]"
           >
             <CloseIcon />
           </button>
@@ -97,7 +97,7 @@ export default function CustomFoodForm({ slotName, onSave, onClose }: CustomFood
           </div>
         </div>
 
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-[#7A857A]">
           Only name, calories, and protein are tracked for custom items.
         </p>
 
@@ -105,14 +105,14 @@ export default function CustomFoodForm({ slotName, onSave, onClose }: CustomFood
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex-1 rounded-lg bg-green-500 px-3 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400"
+            className="flex-1 rounded-lg bg-[#4CAF6A] px-3 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E]"
           >
             Add Item
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-700 px-3 py-2.5 font-medium text-slate-300 transition hover:bg-slate-800"
+            className="rounded-lg border border-[#E8EDE8] px-3 py-2.5 font-medium text-[#555555] transition hover:bg-white"
           >
             Cancel
           </button>
@@ -135,7 +135,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 flex items-center gap-1 text-xs font-medium text-slate-400">
+      <span className="mb-1 flex items-center gap-1 text-xs font-medium text-[#555555]">
         {label}
         {required && <span className="text-red-400">*</span>}
       </span>
@@ -147,10 +147,10 @@ function Field({
 
 function inputClass(hasError: boolean): string {
   return [
-    'w-full rounded-md border bg-slate-950 px-3 py-2.5 text-white placeholder:text-slate-600 outline-none transition',
+    'w-full rounded-md border bg-[#F7F9F6] px-3 py-2.5 text-[#1A1A1A] placeholder:text-[#8A948A] outline-none transition',
     hasError
       ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-      : 'border-slate-700 focus:border-green-500 focus:ring-2 focus:ring-green-500/20',
+      : 'border-[#E8EDE8] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25',
   ].join(' ');
 }
 

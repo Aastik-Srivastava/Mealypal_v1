@@ -30,7 +30,7 @@ export default function WeeklyProgressChart({ data }: WeeklyProgressChartProps) 
 
   if (!data || data.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-10 text-center text-sm text-slate-400">
+      <div className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-10 text-center text-sm text-[#555555]">
         No data for this week yet.
       </div>
     );
@@ -66,9 +66,9 @@ export default function WeeklyProgressChart({ data }: WeeklyProgressChartProps) 
           stroke="currentColor"
           strokeWidth={1.5}
           strokeDasharray="4 4"
-          className="text-slate-600"
+          className="text-[#8A948A]"
         />
-        <text x={6} y={targetY - 6} fontSize={11} className="fill-slate-500">
+        <text x={6} y={targetY - 6} fontSize={11} className="fill-[#7A857A]">
           Target
         </text>
 
@@ -80,7 +80,7 @@ export default function WeeklyProgressChart({ data }: WeeklyProgressChartProps) 
           const h = Math.max(baseline - y, 0);
           const over = ratio > 1;
           const isActive = active === i;
-          const fill = over ? '#f59e0b' : '#22c55e';
+          const fill = over ? '#f59e0b' : '#4CAF6A';
 
           return (
             <g
@@ -126,7 +126,7 @@ export default function WeeklyProgressChart({ data }: WeeklyProgressChartProps) 
                 y={H - 10}
                 textAnchor="middle"
                 fontSize={12}
-                className={isActive ? 'fill-slate-200' : 'fill-slate-400'}
+                className={isActive ? 'fill-[#1C3A2A]' : 'fill-[#555555]'}
               >
                 {weekday(d.date)}
               </text>

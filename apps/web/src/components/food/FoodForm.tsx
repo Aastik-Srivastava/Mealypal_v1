@@ -61,21 +61,21 @@ function FoodForm({ orgId, initialName = '', onSave, onCancel }: FoodFormProps) 
 
   return (
     <form
-      className="rounded-lg border border-slate-700 bg-slate-800 p-5 text-white shadow-lg"
+      className="rounded-lg border border-[#E8EDE8] bg-white p-5 text-[#1A1A1A] shadow-lg"
       onSubmit={handleSubmit}
     >
       <div className="mb-5">
         <h3 className="text-lg font-semibold">Add Food Manually</h3>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-[#555555]">
           Enter nutrition details for a new organization food.
         </p>
       </div>
 
       <div className="space-y-4">
         <label className="block">
-          <span className="text-sm font-medium text-slate-200">Food Name</span>
+          <span className="text-sm font-medium text-[#1A1A1A]">Food Name</span>
           <input
-            className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+            className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Grilled chicken"
@@ -85,9 +85,9 @@ function FoodForm({ orgId, initialName = '', onSave, onCancel }: FoodFormProps) 
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Calories (kcal)</span>
+            <span className="text-sm font-medium text-[#1A1A1A]">Calories (kcal)</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               type="number"
               min="0"
               step="0.1"
@@ -99,9 +99,9 @@ function FoodForm({ orgId, initialName = '', onSave, onCancel }: FoodFormProps) 
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Protein (g)</span>
+            <span className="text-sm font-medium text-[#1A1A1A]">Protein (g)</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               type="number"
               min="0"
               step="0.1"
@@ -113,9 +113,9 @@ function FoodForm({ orgId, initialName = '', onSave, onCancel }: FoodFormProps) 
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Carbs (g)</span>
+            <span className="text-sm font-medium text-[#1A1A1A]">Carbs (g)</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               type="number"
               min="0"
               step="0.1"
@@ -127,9 +127,9 @@ function FoodForm({ orgId, initialName = '', onSave, onCancel }: FoodFormProps) 
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Fat (g)</span>
+            <span className="text-sm font-medium text-[#1A1A1A]">Fat (g)</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               type="number"
               min="0"
               step="0.1"
@@ -142,9 +142,9 @@ function FoodForm({ orgId, initialName = '', onSave, onCancel }: FoodFormProps) 
         </div>
 
         <label className="block">
-          <span className="text-sm font-medium text-slate-200">Serving Label (optional)</span>
+          <span className="text-sm font-medium text-[#1A1A1A]">Serving Label (optional)</span>
           <input
-            className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+            className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
             value={servingLabel}
             onChange={(event) => setServingLabel(event.target.value)}
             placeholder="1 plate"
@@ -161,14 +161,14 @@ function FoodForm({ orgId, initialName = '', onSave, onCancel }: FoodFormProps) 
       <div className="mt-5 flex items-center justify-end gap-3">
         <button
           type="button"
-          className="rounded-md border border-slate-700 px-4 py-2.5 font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+          className="rounded-md border border-[#E8EDE8] px-4 py-2.5 font-medium text-[#555555] transition hover:border-[#D0D9D0] hover:text-[#1A1A1A]"
           onClick={onCancel}
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="rounded-md bg-green-500 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-70"
+          className="rounded-md bg-[#4CAF6A] px-4 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E] disabled:cursor-not-allowed disabled:opacity-70"
           disabled={isSubmitting}
         >
           {isSubmitting ? 'Saving...' : 'Save Food'}

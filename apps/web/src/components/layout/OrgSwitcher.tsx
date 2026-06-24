@@ -4,8 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useOrgStore } from '@/stores/orgStore';
 
 const roleBadgeClass = {
-  admin: 'bg-green-500/15 text-green-300 ring-green-500/30',
-  member: 'bg-blue-500/15 text-blue-300 ring-blue-500/30',
+  admin: 'bg-[#EAF4EC] text-[#3A7D52] ring-[#4CAF6A]/30',
+  member: 'bg-[#F7F9F6] text-[#2D5A3D] ring-[#D0D9D0]',
 };
 
 function OrgSwitcher() {
@@ -19,7 +19,7 @@ function OrgSwitcher() {
 
   if (allOrgs.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-slate-600 bg-slate-800 px-4 py-3 text-sm text-slate-400">
+      <div className="rounded-xl border border-dashed border-[#D0D9D0] bg-[#F7F9F6] px-4 py-3 text-sm text-[#555555]">
         Join or Create Organization
       </div>
     );
@@ -40,7 +40,7 @@ function OrgSwitcher() {
     <div className="relative w-full max-w-xs">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 rounded-md border border-slate-700 bg-slate-800 px-4 py-3 text-left text-white shadow-lg transition hover:border-slate-600"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#E8EDE8] bg-white px-4 py-3 text-left text-[#1A1A1A] shadow-[0_2px_12px_rgba(0,0,0,0.05)] transition hover:border-[#D0D9D0]"
         onClick={() => setIsOpen((value) => !value)}
       >
         <span className="min-w-0">
@@ -55,11 +55,11 @@ function OrgSwitcher() {
             </span>
           ) : null}
         </span>
-        <span className="text-slate-400">▾</span>
+        <span className="text-[#3A7D52]">▾</span>
       </button>
 
       {isOpen ? (
-        <div className="absolute z-20 mt-2 w-full overflow-hidden rounded-md border border-slate-700 bg-slate-800 shadow-xl">
+        <div className="absolute z-20 mt-2 w-full overflow-hidden rounded-2xl border border-[#E8EDE8] bg-white shadow-xl">
           {allOrgs.map((org) => {
             const role = org.role === 'admin' ? 'admin' : 'member';
 
@@ -67,7 +67,7 @@ function OrgSwitcher() {
               <button
                 key={org.id}
                 type="button"
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm text-white transition hover:bg-slate-700"
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm text-[#1A1A1A] transition hover:bg-[#F7F9F6]"
                 onClick={async () => {
                   await setActiveOrg(org.id);
                   redirectForRole(role);

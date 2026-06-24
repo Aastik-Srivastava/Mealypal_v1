@@ -67,7 +67,7 @@ export default function OrganizationsPage() {
   }, [load]);
 
   return (
-    <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 pt-6 text-white">
+    <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       <h1 className="mb-5 text-xl font-semibold">Organizations</h1>
 
       <div className="mb-4 max-w-sm">
@@ -76,7 +76,7 @@ export default function OrganizationsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name…"
-          className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 outline-none focus:border-green-500"
+          className="w-full rounded-md border border-[#E8EDE8] bg-[#F7F9F6] px-3 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8A948A] outline-none focus:border-[#4CAF6A]"
         />
       </div>
 
@@ -86,9 +86,9 @@ export default function OrganizationsPage() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-800">
+      <div className="overflow-x-auto rounded-xl border border-[#E8EDE8]">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-slate-900 text-xs uppercase tracking-wide text-slate-500">
+          <thead className="bg-white text-xs uppercase tracking-wide text-[#7A857A]">
             <tr>
               <th className="px-3 py-2.5 font-medium">Name</th>
               <th className="px-3 py-2.5 font-medium">Org Code</th>
@@ -98,28 +98,28 @@ export default function OrganizationsPage() {
               <th className="px-3 py-2.5 font-medium">Created</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-[#E8EDE8]">
             {isLoading ? (
               <SkeletonRows cols={6} />
             ) : orgs.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-12 text-center text-slate-400">
+                <td colSpan={6} className="px-3 py-12 text-center text-[#555555]">
                   No organizations found.
                 </td>
               </tr>
             ) : (
               orgs.map((o) => (
-                <tr key={o.id} className="bg-slate-900/40 hover:bg-slate-800/40">
-                  <td className="px-3 py-2.5 font-medium text-slate-100">{o.name}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-green-400">
+                <tr key={o.id} className="bg-white/40 hover:bg-[#F7F9F6]">
+                  <td className="px-3 py-2.5 font-medium text-[#1A1A1A]">{o.name}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[#3A7D52]">
                     {o.org_code}
                   </td>
-                  <td className="px-3 py-2.5 text-slate-400">{o.org_type ?? '—'}</td>
-                  <td className="max-w-[20rem] truncate px-3 py-2.5 text-slate-400">
+                  <td className="px-3 py-2.5 text-[#555555]">{o.org_type ?? '—'}</td>
+                  <td className="max-w-[20rem] truncate px-3 py-2.5 text-[#555555]">
                     {o.description ?? '—'}
                   </td>
-                  <td className="px-3 py-2.5 text-slate-200">{o.memberCount}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-slate-400">
+                  <td className="px-3 py-2.5 text-[#1A1A1A]">{o.memberCount}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-[#555555]">
                     {formatDate(o.created_at)}
                   </td>
                 </tr>
@@ -136,10 +136,10 @@ function SkeletonRows({ cols }: { cols: number }) {
   return (
     <>
       {[0, 1, 2, 3, 4].map((i) => (
-        <tr key={i} aria-hidden="true" className="bg-slate-900/40">
+        <tr key={i} aria-hidden="true" className="bg-white/40">
           {Array.from({ length: cols }).map((_, j) => (
             <td key={j} className="px-3 py-3">
-              <div className="h-4 animate-pulse rounded bg-slate-800" />
+              <div className="h-4 animate-pulse rounded bg-white" />
             </td>
           ))}
         </tr>

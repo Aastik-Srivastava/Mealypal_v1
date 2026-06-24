@@ -25,8 +25,8 @@ export default function FoodItem({
       disabled={isLoading}
       className={`relative flex w-full items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-left transition-all duration-150 ${
         isConfirmed
-          ? 'border-green-500 bg-slate-600 text-white'
-          : 'border-transparent bg-slate-700 text-slate-300'
+          ? 'border-[#4CAF6A] bg-[#EAF4EC] text-[#1A1A1A]'
+          : 'border-transparent bg-[#EAF4EC] text-[#555555]'
       } ${isLoading ? 'cursor-wait' : 'hover:brightness-110'}`}
     >
       <span className="shrink-0">{isConfirmed ? <CheckIcon /> : <EmptyCircleIcon />}</span>
@@ -38,16 +38,16 @@ export default function FoodItem({
         </span>
         {emphasizeMacros ? (
           <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-base font-semibold text-green-300">
+            <span className="text-base font-semibold text-[#3A7D52]">
               {Math.round(item.calories)} kcal
             </span>
-            <span className="text-sm font-semibold text-sky-300">{item.protein}g protein</span>
-            <span className={`text-xs ${isConfirmed ? 'text-slate-300' : 'text-slate-400'}`}>
+            <span className="text-sm font-semibold text-[#3A7D52]">{item.protein}g protein</span>
+            <span className={`text-xs ${isConfirmed ? 'text-[#555555]' : 'text-[#555555]'}`}>
               {item.carbs}g C · {item.fats}g F
             </span>
           </span>
         ) : (
-          <span className={`block text-xs ${isConfirmed ? 'text-slate-300' : 'text-slate-400'}`}>
+          <span className={`block text-xs ${isConfirmed ? 'text-[#555555]' : 'text-[#555555]'}`}>
             {item.protein}g P · {item.carbs}g C · {item.fats}g F
           </span>
         )}
@@ -55,11 +55,11 @@ export default function FoodItem({
 
       <span className={`shrink-0 font-semibold ${emphasizeMacros ? 'hidden' : 'text-sm'}`}>
         {Math.round(item.calories)}
-        <span className="ml-1 text-xs font-normal text-slate-400">kcal</span>
+        <span className="ml-1 text-xs font-normal text-[#555555]">kcal</span>
       </span>
 
       {isLoading && (
-        <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-slate-900/50">
+        <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/50">
           <Spinner />
         </span>
       )}
@@ -70,7 +70,7 @@ export default function FoodItem({
 function CheckIcon() {
   return (
     <svg
-      className="h-5 w-5 text-green-400"
+      className="h-5 w-5 text-[#3A7D52]"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -88,7 +88,7 @@ function CheckIcon() {
 function EmptyCircleIcon() {
   return (
     <svg
-      className="h-5 w-5 text-slate-500"
+      className="h-5 w-5 text-[#7A857A]"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -102,7 +102,7 @@ function EmptyCircleIcon() {
 
 function Spinner() {
   return (
-    <svg className="h-5 w-5 animate-spin text-green-400" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg className="h-5 w-5 animate-spin text-[#3A7D52]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
     </svg>

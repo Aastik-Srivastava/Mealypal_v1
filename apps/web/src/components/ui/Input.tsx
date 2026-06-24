@@ -15,7 +15,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={inputId} className="mb-1 block text-xs font-medium text-slate-400">
+        <label htmlFor={inputId} className="mb-1.5 block text-sm font-semibold text-[#1C3A2A]">
           {label}
         </label>
       )}
@@ -24,16 +24,16 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         id={inputId}
         aria-invalid={!!error}
         {...rest}
-        className={`w-full rounded-md border bg-slate-800 px-3 py-2 text-sm text-white outline-none transition placeholder:text-slate-500 focus:ring-2 ${
+        className={`w-full rounded-[10px] border bg-white px-4 py-3 text-[15px] text-[#1A1A1A] outline-none transition placeholder:text-[#8A948A] focus:ring-2 ${
           error
-            ? 'border-red-500 focus:border-red-500 focus:ring-red-500/30'
-            : 'border-slate-600 focus:border-green-500 focus:ring-green-500/30'
+            ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+            : 'border-[#D0D9D0] focus:border-[#4CAF6A] focus:ring-[#4CAF6A]/25'
         } ${className}`}
       />
       {error ? (
         <p className="mt-1 text-xs text-red-400">{error}</p>
       ) : helperText ? (
-        <p className="mt-1 text-xs text-slate-500">{helperText}</p>
+        <p className="mt-1 text-xs text-[#555555]">{helperText}</p>
       ) : null}
     </div>
   );

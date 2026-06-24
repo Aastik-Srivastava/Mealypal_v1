@@ -70,7 +70,7 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C3A2A]/40 px-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -80,15 +80,15 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-800 shadow-xl outline-none"
+        className="w-full max-w-md rounded-2xl border border-[#E8EDE8] bg-white shadow-[0_24px_70px_rgba(28,58,42,0.18)] outline-none"
       >
-        <div className="flex items-center justify-between border-b border-slate-700 px-5 py-3">
-          <h3 className="text-base font-semibold text-white">{title}</h3>
+        <div className="flex items-center justify-between border-b border-[#E8EDE8] px-5 py-3">
+          <h3 className="text-base font-semibold text-[#1C3A2A]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-md p-1 text-slate-400 transition hover:bg-slate-700 hover:text-white"
+            className="rounded-lg p-1 text-[#555555] transition hover:bg-[#EAF4EC] hover:text-[#1C3A2A]"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />

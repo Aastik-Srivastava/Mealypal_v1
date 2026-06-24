@@ -52,7 +52,7 @@ export default function MacroRing({
             fill="none"
             stroke="currentColor"
             strokeWidth={stroke}
-            className="text-slate-700"
+            className="text-[#E8EDE8]"
           />
           {/* progress arc */}
           <circle
@@ -70,20 +70,20 @@ export default function MacroRing({
         </svg>
 
         <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-          <span className={`font-semibold ${value} ${over ? 'text-red-400' : 'text-white'}`}>
+          <span className={`font-semibold ${value} ${over ? 'text-red-400' : 'text-[#1A1A1A]'}`}>
             {Math.round(current)}
           </span>
-          <span className={`${unitCls} text-slate-500`}>{unit}</span>
+          <span className={`${unitCls} text-[#7A857A]`}>{unit}</span>
         </div>
       </div>
 
-      <span className={`mt-1 font-medium text-slate-300 ${caption}`}>{label}</span>
+      <span className={`mt-1 font-medium text-[#555555] ${caption}`}>{label}</span>
       {over ? (
         <span className={`${caption} font-medium text-red-400`}>
           +{overflow} {unit} over
         </span>
       ) : (
-        <span className={`${caption} text-slate-500`}>
+        <span className={`${caption} text-[#7A857A]`}>
           / {Math.round(target)} {unit}
         </span>
       )}

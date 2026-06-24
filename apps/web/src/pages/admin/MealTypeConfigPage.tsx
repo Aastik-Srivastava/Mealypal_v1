@@ -94,9 +94,9 @@ export default function MealTypeConfigPage() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-6 text-white">
+    <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       <h1 className="text-xl font-semibold">Meal Types</h1>
-      <p className="mt-1 mb-5 text-sm text-slate-400">
+      <p className="mt-1 mb-5 text-sm text-[#555555]">
         Define the meal slots for your organization (e.g. Breakfast, Lunch, Pre-Workout).
       </p>
 
@@ -120,17 +120,17 @@ export default function MealTypeConfigPage() {
       <div className="space-y-2">
         {isLoading ? (
           [0, 1, 2].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-lg bg-slate-800" />
+            <div key={i} className="h-12 animate-pulse rounded-lg bg-white" />
           ))
         ) : mealTypes.length === 0 ? (
-          <p className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-6 text-center text-sm text-slate-400">
+          <p className="rounded-lg border border-[#E8EDE8] bg-white px-3 py-6 text-center text-sm text-[#555555]">
             No meal types yet. Add your first one below.
           </p>
         ) : (
           mealTypes.map((mt, i) => (
             <div
               key={mt.id}
-              className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2"
+              className="flex items-center gap-2 rounded-lg border border-[#E8EDE8] bg-white px-3 py-2"
             >
               <div className="flex flex-col">
                 <button
@@ -138,7 +138,7 @@ export default function MealTypeConfigPage() {
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   aria-label="Move up"
-                  className="text-slate-500 hover:text-white disabled:opacity-30"
+                  className="text-[#7A857A] hover:text-[#1A1A1A] disabled:opacity-30"
                 >
                   ▲
                 </button>
@@ -147,7 +147,7 @@ export default function MealTypeConfigPage() {
                   onClick={() => move(i, 1)}
                   disabled={i === mealTypes.length - 1}
                   aria-label="Move down"
-                  className="text-slate-500 hover:text-white disabled:opacity-30"
+                  className="text-[#7A857A] hover:text-[#1A1A1A] disabled:opacity-30"
                 >
                   ▼
                 </button>
@@ -164,14 +164,14 @@ export default function MealTypeConfigPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') e.currentTarget.blur();
                 }}
-                className="flex-1 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-sm text-white outline-none focus:border-slate-700 focus:bg-slate-950"
+                className="flex-1 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-sm text-[#1A1A1A] outline-none focus:border-[#E8EDE8] focus:bg-[#F7F9F6]"
               />
 
               <button
                 type="button"
                 onClick={() => handleDelete(mt)}
                 aria-label={`Delete ${mt.name}`}
-                className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-800 hover:text-red-400"
+                className="rounded-md px-2 py-1 text-[#7A857A] hover:bg-white hover:text-red-400"
               >
                 ×
               </button>
@@ -186,7 +186,7 @@ export default function MealTypeConfigPage() {
             type="button"
             onClick={saveOrder}
             disabled={saving}
-            className="rounded-lg bg-green-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-green-400 disabled:opacity-60"
+            className="rounded-lg bg-[#4CAF6A] px-4 py-2 text-sm font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E] disabled:opacity-60"
           >
             {saving ? 'Saving…' : 'Save Order'}
           </button>
@@ -202,13 +202,13 @@ export default function MealTypeConfigPage() {
             if (e.key === 'Enter') handleAdd();
           }}
           placeholder="New meal type (e.g. Snack)"
-          className="flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 outline-none focus:border-green-500"
+          className="flex-1 rounded-md border border-[#E8EDE8] bg-[#F7F9F6] px-3 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8A948A] outline-none focus:border-[#4CAF6A]"
         />
         <button
           type="button"
           onClick={handleAdd}
           disabled={adding || !newName.trim()}
-          className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+          className="rounded-lg border border-[#E8EDE8] px-4 py-2 text-sm font-medium text-[#1A1A1A] transition hover:bg-white disabled:opacity-50"
         >
           {adding ? 'Adding…' : 'Add Meal Type'}
         </button>

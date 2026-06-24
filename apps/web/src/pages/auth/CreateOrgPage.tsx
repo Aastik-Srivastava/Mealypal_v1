@@ -62,9 +62,9 @@ function CreateOrgPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-900">
+      <div className="flex min-h-screen items-center justify-center bg-white">
         <svg
-          className="h-8 w-8 animate-spin text-green-500"
+          className="h-8 w-8 animate-spin text-[#4CAF6A]"
           viewBox="0 0 24 24"
           fill="none"
           aria-label="Loading"
@@ -88,21 +88,21 @@ function CreateOrgPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-900 px-4 py-10 text-white">
-      <section className="w-full max-w-xl rounded-lg border border-slate-700 bg-slate-800 p-8 shadow-xl">
+    <main className="flex min-h-screen items-center justify-center bg-white px-4 py-10 text-[#1A1A1A]">
+      <section className="w-full max-w-xl rounded-lg border border-[#E8EDE8] bg-white p-8 shadow-xl">
         <div className="mb-8">
-          <p className="text-sm font-medium text-green-400">Organization setup</p>
+          <p className="text-sm font-medium text-[#3A7D52]">Organization setup</p>
           <h1 className="mt-2 text-3xl font-semibold">Create organization</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-[#555555]">
             Add your hostel, university, or institution to start managing meal plans.
           </p>
         </div>
 
         <form className="space-y-5" onSubmit={handleSubmit}>
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Organization Name</span>
+            <span className="text-sm font-medium text-[#1A1A1A]">Organization Name</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
@@ -111,9 +111,9 @@ function CreateOrgPage() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Organization Type</span>
+            <span className="text-sm font-medium text-[#1A1A1A]">Organization Type</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               value={orgType}
               onChange={(event) => setOrgType(event.target.value)}
               placeholder="hostel, sports academy, university..."
@@ -122,9 +122,9 @@ function CreateOrgPage() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Description</span>
+            <span className="text-sm font-medium text-[#1A1A1A]">Description</span>
             <textarea
-              className="mt-2 min-h-28 w-full resize-y rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 min-h-28 w-full resize-y rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               disabled={!user}
@@ -139,7 +139,7 @@ function CreateOrgPage() {
 
           <button
             type="submit"
-            className="w-full rounded-md bg-green-500 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-70"
+            className="w-full rounded-md bg-[#4CAF6A] px-4 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E] disabled:cursor-not-allowed disabled:opacity-70"
             disabled={isSubmitting || !user}
           >
             {isSubmitting ? 'Creating organization...' : 'Create Organization'}

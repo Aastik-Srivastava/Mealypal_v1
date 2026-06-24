@@ -132,28 +132,28 @@ function GoalsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen bg-white px-4 py-10 text-[#1A1A1A]">
       <section className="mx-auto w-full max-w-4xl">
         <div className="mb-8">
-          <p className="text-sm font-medium text-green-400">MealyPAL</p>
+          <p className="text-sm font-medium text-[#3A7D52]">MealyPAL</p>
           <h1 className="mt-2 text-3xl font-semibold">My Goals</h1>
         </div>
 
         {isEditing ? (
           <form
-            className="grid gap-6 rounded-lg border border-slate-700 bg-slate-800 p-6 shadow-xl lg:grid-cols-[1fr_320px]"
+            className="grid gap-6 rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl lg:grid-cols-[1fr_320px]"
             onSubmit={handleSubmit}
           >
             <div className="space-y-6">
               <div>
                 <h2 className="text-xl font-semibold">Edit Goals</h2>
-                <p className="mt-2 text-sm text-slate-400">
+                <p className="mt-2 text-sm text-[#555555]">
                   Update your profile and daily nutrition targets.
                 </p>
               </div>
 
               <div>
-                <span className="text-sm font-medium text-slate-200">Gender</span>
+                <span className="text-sm font-medium text-[#1A1A1A]">Gender</span>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {genderOptions.map((option) => (
                     <button
@@ -161,8 +161,8 @@ function GoalsPage() {
                       type="button"
                       className={`rounded-md border px-3 py-2 text-sm font-medium transition ${
                         gender === option.value
-                          ? 'border-green-500 bg-green-500 text-slate-950'
-                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                          ? 'border-[#4CAF6A] bg-[#4CAF6A] text-[#1A1A1A]'
+                          : 'border-[#E8EDE8] bg-white text-[#555555] hover:border-[#D0D9D0]'
                       }`}
                       onClick={() => setGender(option.value)}
                     >
@@ -174,9 +174,9 @@ function GoalsPage() {
 
               <div className="grid gap-4 md:grid-cols-3">
                 <label className="block">
-                  <span className="text-sm font-medium text-slate-200">Age</span>
+                  <span className="text-sm font-medium text-[#1A1A1A]">Age</span>
                   <input
-                    className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                    className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
                     type="number"
                     min="1"
                     step="1"
@@ -188,9 +188,9 @@ function GoalsPage() {
                 </label>
 
                 <label className="block">
-                  <span className="text-sm font-medium text-slate-200">Height (cm)</span>
+                  <span className="text-sm font-medium text-[#1A1A1A]">Height (cm)</span>
                   <input
-                    className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                    className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
                     type="number"
                     min="1"
                     step="0.1"
@@ -202,9 +202,9 @@ function GoalsPage() {
                 </label>
 
                 <label className="block">
-                  <span className="text-sm font-medium text-slate-200">Weight (kg)</span>
+                  <span className="text-sm font-medium text-[#1A1A1A]">Weight (kg)</span>
                   <input
-                    className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                    className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
                     type="number"
                     min="1"
                     step="0.1"
@@ -217,7 +217,7 @@ function GoalsPage() {
               </div>
 
               <div>
-                <span className="text-sm font-medium text-slate-200">Goal</span>
+                <span className="text-sm font-medium text-[#1A1A1A]">Goal</span>
                 <div className="mt-2 grid gap-3 md:grid-cols-3">
                   {goalOptions.map((option) => (
                     <button
@@ -225,16 +225,16 @@ function GoalsPage() {
                       type="button"
                       className={`rounded-md border p-4 text-left transition ${
                         goal === option.value
-                          ? 'border-green-500 bg-green-500/10'
-                          : 'border-slate-700 bg-slate-900 hover:border-slate-500'
+                          ? 'border-[#4CAF6A] bg-[#EAF4EC]'
+                          : 'border-[#E8EDE8] bg-white hover:border-[#D0D9D0]'
                       }`}
                       onClick={() => setGoal(option.value)}
                     >
                       <span className="block font-semibold">{option.label}</span>
-                      <span className="mt-1 block text-sm text-slate-400">
+                      <span className="mt-1 block text-sm text-[#555555]">
                         {option.description}
                       </span>
-                      <span className="mt-2 block text-sm font-medium text-green-400">
+                      <span className="mt-2 block text-sm font-medium text-[#3A7D52]">
                         {option.calories}
                       </span>
                     </button>
@@ -251,14 +251,14 @@ function GoalsPage() {
               <div className="flex items-center justify-end gap-3">
                 <button
                   type="button"
-                  className="rounded-md border border-slate-700 px-5 py-2.5 font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+                  className="rounded-md border border-[#E8EDE8] px-5 py-2.5 font-medium text-[#555555] transition hover:border-[#D0D9D0] hover:text-[#1A1A1A]"
                   onClick={handleCancel}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-green-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-70"
+                  className="rounded-md bg-[#4CAF6A] px-5 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E] disabled:cursor-not-allowed disabled:opacity-70"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? 'Saving...' : 'Save'}
@@ -266,16 +266,16 @@ function GoalsPage() {
               </div>
             </div>
 
-            <aside className="rounded-lg border border-slate-700 bg-slate-900 p-5">
+            <aside className="rounded-lg border border-[#E8EDE8] bg-white p-5">
               <h3 className="text-lg font-semibold">Daily targets</h3>
-              <p className="mt-2 text-sm text-slate-400">Your estimated daily targets:</p>
+              <p className="mt-2 text-sm text-[#555555]">Your estimated daily targets:</p>
               {previewTargets ? (
-                <p className="mt-4 text-xl font-semibold leading-relaxed text-green-300">
+                <p className="mt-4 text-xl font-semibold leading-relaxed text-[#3A7D52]">
                   {previewTargets.targetCalories} kcal | {previewTargets.targetProteinG}g protein |{' '}
                   {previewTargets.targetCarbsG}g carbs | {previewTargets.targetFatG}g fat
                 </p>
               ) : (
-                <p className="mt-4 text-sm text-slate-400">
+                <p className="mt-4 text-sm text-[#555555]">
                   Enter age, height, and weight to preview your targets.
                 </p>
               )}
@@ -283,35 +283,35 @@ function GoalsPage() {
           </form>
         ) : (
           <div className="space-y-6">
-            <section className="rounded-lg border border-slate-700 bg-slate-800 p-6 shadow-xl">
+            <section className="rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl">
               <h2 className="text-xl font-semibold">Current stats</h2>
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                  <dt className="text-sm text-slate-400">Age</dt>
+                <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                  <dt className="text-sm text-[#555555]">Age</dt>
                   <dd className="mt-1 text-lg font-medium">
                     {profile?.age != null ? `${profile.age}` : '—'}
                   </dd>
                 </div>
-                <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                  <dt className="text-sm text-slate-400">Height</dt>
+                <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                  <dt className="text-sm text-[#555555]">Height</dt>
                   <dd className="mt-1 text-lg font-medium">
                     {profile?.height_cm != null ? `${profile.height_cm} cm` : '—'}
                   </dd>
                 </div>
-                <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                  <dt className="text-sm text-slate-400">Weight</dt>
+                <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                  <dt className="text-sm text-[#555555]">Weight</dt>
                   <dd className="mt-1 text-lg font-medium">
                     {profile?.weight_kg != null ? `${profile.weight_kg} kg` : '—'}
                   </dd>
                 </div>
-                <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                  <dt className="text-sm text-slate-400">Gender</dt>
+                <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                  <dt className="text-sm text-[#555555]">Gender</dt>
                   <dd className="mt-1 text-lg font-medium">
                     {profile?.gender ? genderLabels[profile.gender] : '—'}
                   </dd>
                 </div>
-                <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                  <dt className="text-sm text-slate-400">Goal</dt>
+                <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                  <dt className="text-sm text-[#555555]">Goal</dt>
                   <dd className="mt-1 text-lg font-medium">
                     {profile?.goal ? goalLabels[profile.goal] : '—'}
                   </dd>
@@ -319,44 +319,44 @@ function GoalsPage() {
               </dl>
             </section>
 
-            <section className="rounded-lg border border-slate-700 bg-slate-800 p-6 shadow-xl">
+            <section className="rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl">
               <h2 className="text-xl font-semibold">Computed targets</h2>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-[#555555]">
                 Daily nutrition targets calculated from your current stats.
               </p>
               {targets ? (
                 <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="rounded-md border border-green-500/30 bg-green-500/10 px-4 py-3">
-                    <dt className="text-sm text-green-300">Calories</dt>
-                    <dd className="mt-1 text-2xl font-semibold text-green-400">
+                  <div className="rounded-md border border-[#4CAF6A]/30 bg-[#EAF4EC] px-4 py-3">
+                    <dt className="text-sm text-[#3A7D52]">Calories</dt>
+                    <dd className="mt-1 text-2xl font-semibold text-[#3A7D52]">
                       {targets.targetCalories}
-                      <span className="ml-1 text-sm font-normal text-green-300">kcal</span>
+                      <span className="ml-1 text-sm font-normal text-[#3A7D52]">kcal</span>
                     </dd>
                   </div>
-                  <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                    <dt className="text-sm text-slate-400">Protein</dt>
+                  <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                    <dt className="text-sm text-[#555555]">Protein</dt>
                     <dd className="mt-1 text-2xl font-semibold">
                       {targets.targetProteinG}
-                      <span className="ml-1 text-sm font-normal text-slate-400">g</span>
+                      <span className="ml-1 text-sm font-normal text-[#555555]">g</span>
                     </dd>
                   </div>
-                  <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                    <dt className="text-sm text-slate-400">Carbs</dt>
+                  <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                    <dt className="text-sm text-[#555555]">Carbs</dt>
                     <dd className="mt-1 text-2xl font-semibold">
                       {targets.targetCarbsG}
-                      <span className="ml-1 text-sm font-normal text-slate-400">g</span>
+                      <span className="ml-1 text-sm font-normal text-[#555555]">g</span>
                     </dd>
                   </div>
-                  <div className="rounded-md border border-slate-700 bg-slate-900 px-4 py-3">
-                    <dt className="text-sm text-slate-400">Fat</dt>
+                  <div className="rounded-md border border-[#E8EDE8] bg-white px-4 py-3">
+                    <dt className="text-sm text-[#555555]">Fat</dt>
                     <dd className="mt-1 text-2xl font-semibold">
                       {targets.targetFatG}
-                      <span className="ml-1 text-sm font-normal text-slate-400">g</span>
+                      <span className="ml-1 text-sm font-normal text-[#555555]">g</span>
                     </dd>
                   </div>
                 </dl>
               ) : (
-                <p className="mt-4 text-sm text-slate-400">
+                <p className="mt-4 text-sm text-[#555555]">
                   Complete your profile to see computed targets.
                 </p>
               )}
@@ -365,7 +365,7 @@ function GoalsPage() {
             <div className="flex justify-end">
               <button
                 type="button"
-                className="rounded-md bg-green-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400"
+                className="rounded-md bg-[#4CAF6A] px-5 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E]"
                 onClick={handleEdit}
               >
                 Edit Goals

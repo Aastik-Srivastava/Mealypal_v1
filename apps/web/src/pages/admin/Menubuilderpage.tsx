@@ -590,11 +590,11 @@ export default function MenuBuilderPage() {
 
   // ---- Guards ----
   if (!activeOrg) {
-    return <div className="p-6 text-slate-300">Select an organization to build its menu.</div>;
+    return <div className="p-6 text-[#555555]">Select an organization to build its menu.</div>;
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 p-6 text-slate-100">
+    <div className="min-h-screen bg-[#F7F9F6] p-6 text-[#1A1A1A]">
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
@@ -602,7 +602,7 @@ export default function MenuBuilderPage() {
           <button
             type="button"
             onClick={() => downloadTemplate()}
-            className="rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
+            className="rounded-lg border border-[#E8EDE8] px-3 py-2 text-sm font-medium text-[#555555] hover:bg-white"
           >
             Download CSV Template
           </button>
@@ -615,28 +615,28 @@ export default function MenuBuilderPage() {
         )}
 
         {/* Section 1 — Week selector */}
-        <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900 px-4 py-3">
+        <div className="flex items-center justify-between rounded-xl border border-[#E8EDE8] bg-white px-4 py-3">
           <button
             type="button"
             disabled={busy}
             onClick={() => setWeekStart((w) => addDays(w, -7))}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-lg border border-[#E8EDE8] px-3 py-1.5 text-sm hover:bg-white disabled:opacity-50"
           >
             ← Previous
           </button>
-          <span className="text-sm font-medium text-slate-200">{formatWeekRange(weekStart)}</span>
+          <span className="text-sm font-medium text-[#1A1A1A]">{formatWeekRange(weekStart)}</span>
           <button
             type="button"
             disabled={busy}
             onClick={() => setWeekStart((w) => addDays(w, 7))}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-lg border border-[#E8EDE8] px-3 py-1.5 text-sm hover:bg-white disabled:opacity-50"
           >
             Next →
           </button>
         </div>
 
         {/* Section 2 — Day tabs */}
-        <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
+        <div className="flex gap-1 rounded-xl border border-[#E8EDE8] bg-white p-1">
           {DAY_LABELS.map((label, idx) => (
             <button
               key={label}
@@ -647,8 +647,8 @@ export default function MenuBuilderPage() {
               }}
               className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
                 idx === activeDayIndex
-                  ? 'bg-green-600 text-white'
-                  : 'text-slate-400 hover:bg-slate-800'
+                  ? 'bg-[#2D5A3D] text-white'
+                  : 'text-[#555555] hover:bg-white'
               }`}
             >
               {label}
@@ -656,11 +656,11 @@ export default function MenuBuilderPage() {
           ))}
         </div>
 
-        {menuLoading && <div className="text-sm text-slate-400">Loading menu…</div>}
+        {menuLoading && <div className="text-sm text-[#555555]">Loading menu…</div>}
 
         {/* Section 3 — Meal slot sections */}
         {mealTypes.length === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-6 text-sm text-slate-400">
+          <div className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-6 text-sm text-[#555555]">
             No meal types configured for this organization yet.
           </div>
         ) : (
@@ -670,23 +670,23 @@ export default function MenuBuilderPage() {
             return (
               <section
                 key={mealType.id}
-                className="rounded-xl border border-slate-800 bg-slate-900 p-4"
+                className="rounded-xl border border-[#E8EDE8] bg-white p-4"
               >
-                <h2 className="mb-3 text-base font-semibold text-slate-100">{mealType.name}</h2>
+                <h2 className="mb-3 text-base font-semibold text-[#1A1A1A]">{mealType.name}</h2>
 
                 {/* Items */}
                 <div className="space-y-2">
                   {items.length === 0 && (
-                    <p className="text-sm text-slate-500">No items yet.</p>
+                    <p className="text-sm text-[#7A857A]">No items yet.</p>
                   )}
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-lg bg-slate-800/60 px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded-lg bg-white/60 px-3 py-2"
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-sm text-slate-100">{item.food_name_raw}</div>
-                        <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400">
+                        <div className="truncate text-sm text-[#1A1A1A]">{item.food_name_raw}</div>
+                        <div className="mt-0.5 flex items-center gap-2 text-xs text-[#555555]">
                           <span>{Math.round(item.calories)} kcal</span>
                           <span>·</span>
                           <span>{item.protein}g protein</span>
@@ -698,7 +698,7 @@ export default function MenuBuilderPage() {
                         disabled={busy}
                         onClick={() => handleDeleteItem(item.id)}
                         aria-label="Remove item"
-                        className="shrink-0 rounded-md px-2 py-1 text-slate-500 hover:bg-slate-700 hover:text-red-400 disabled:opacity-50"
+                        className="shrink-0 rounded-md px-2 py-1 text-[#7A857A] hover:bg-[#EAF4EC] hover:text-red-400 disabled:opacity-50"
                       >
                         ×
                       </button>
@@ -727,7 +727,7 @@ export default function MenuBuilderPage() {
                         void handleSubmitFood(mealType);
                       }
                     }}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-600 outline-none focus:border-green-500"
+                    className="w-full rounded-[10px] border border-[#D0D9D0] bg-white px-3 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8A948A] outline-none focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
                   />
 
                   {/* Pending match / fallback / manual */}
@@ -744,8 +744,8 @@ export default function MenuBuilderPage() {
                       )}
 
                       {pending.mode === 'fallback' && (
-                        <div className="space-y-2 rounded-lg border border-slate-700 bg-slate-800/40 p-3">
-                          <p className="text-xs text-slate-400">
+                        <div className="space-y-2 rounded-lg border border-[#E8EDE8] bg-[#F7F9F6] p-3">
+                          <p className="text-xs text-[#555555]">
                             No exact match. Search for the right food, or enter it manually.
                           </p>
                           <FoodSearch
@@ -760,14 +760,14 @@ export default function MenuBuilderPage() {
                             <button
                               type="button"
                               onClick={() => setPending({ ...pending, mode: 'manual' })}
-                              className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-500"
+                              className="rounded-lg bg-[#2D5A3D] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#4CAF6A]"
                             >
                               Enter macros manually
                             </button>
                             <button
                               type="button"
                               onClick={() => clearAdd(mealType.id)}
-                              className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800"
+                              className="rounded-lg border border-[#E8EDE8] px-3 py-1.5 text-sm text-[#555555] hover:bg-white"
                             >
                               Cancel
                             </button>
@@ -794,18 +794,18 @@ export default function MenuBuilderPage() {
         )}
 
         {/* Section 4 — CSV upload (collapsible) */}
-        <section className="rounded-xl border border-slate-800 bg-slate-900">
+        <section className="rounded-xl border border-[#E8EDE8] bg-white">
           <button
             type="button"
             onClick={() => setCsvOpen((o) => !o)}
-            className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-slate-200"
+            className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-[#1A1A1A]"
           >
             <span>Bulk upload via CSV</span>
-            <span className="text-slate-500">{csvOpen ? '▲' : '▼'}</span>
+            <span className="text-[#7A857A]">{csvOpen ? '▲' : '▼'}</span>
           </button>
 
           {csvOpen && (
-            <div className="space-y-3 border-t border-slate-800 p-4">
+            <div className="space-y-3 border-t border-[#E8EDE8] p-4">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -819,7 +819,7 @@ export default function MenuBuilderPage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+                className="rounded-lg border border-[#E8EDE8] px-3 py-2 text-sm text-[#555555] hover:bg-white"
               >
                 Upload CSV
               </button>
@@ -840,9 +840,9 @@ export default function MenuBuilderPage() {
                   )}
 
                   {csvResult.validRows.length > 0 && (
-                    <div className="overflow-x-auto rounded-lg border border-slate-800">
+                    <div className="overflow-x-auto rounded-lg border border-[#E8EDE8]">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-800/60 text-slate-400">
+                        <thead className="bg-white/60 text-[#555555]">
                           <tr>
                             <th className="px-2 py-1.5">Day</th>
                             <th className="px-2 py-1.5">Meal</th>
@@ -852,7 +852,7 @@ export default function MenuBuilderPage() {
                         </thead>
                         <tbody>
                           {csvResult.validRows.map((row) => (
-                            <tr key={row.rowNumber} className="border-t border-slate-800">
+                            <tr key={row.rowNumber} className="border-t border-[#E8EDE8]">
                               <td className="px-2 py-1.5 capitalize">{row.day_of_week}</td>
                               <td className="px-2 py-1.5">{row.meal_type}</td>
                               <td className="px-2 py-1.5">{row.food_name}</td>
@@ -868,7 +868,7 @@ export default function MenuBuilderPage() {
                     type="button"
                     disabled={csvProcessing || csvResult.validRows.length === 0}
                     onClick={() => void handleProcessCsv()}
-                    className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-500 disabled:opacity-50"
+                    className="rounded-lg bg-[#2D5A3D] px-3 py-2 text-sm font-medium text-white hover:bg-[#4CAF6A] disabled:opacity-50"
                   >
                     {csvProcessing
                       ? 'Processing…'
@@ -878,7 +878,7 @@ export default function MenuBuilderPage() {
               )}
 
               {csvLog.length > 0 && (
-                <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-400">
+                <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg bg-[#F7F9F6] p-3 text-xs text-[#555555]">
                   {csvLog.map((line, i) => (
                     <div key={i}>{line}</div>
                   ))}
@@ -900,14 +900,14 @@ export default function MenuBuilderPage() {
                   {csvNeedsReview.map((review) => (
                     <div
                       key={review.rowNumber}
-                      className="space-y-3 rounded-lg border border-slate-700 bg-slate-900 p-3"
+                      className="space-y-3 rounded-lg border border-[#E8EDE8] bg-white p-3"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <div className="text-sm font-medium text-slate-100">
+                          <div className="text-sm font-medium text-[#1A1A1A]">
                             Row {review.rowNumber}: {review.foodNameRaw}
                           </div>
-                          <div className="mt-0.5 text-xs text-slate-400">
+                          <div className="mt-0.5 text-xs text-[#555555]">
                             {DAY_LABELS[review.dayIndex]} · {review.mealTypeName}
                           </div>
                         </div>
@@ -919,7 +919,7 @@ export default function MenuBuilderPage() {
                               review.mode === 'manual' ? 'fallback' : 'manual',
                             )
                           }
-                          className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                          className="rounded-lg border border-[#E8EDE8] px-3 py-1.5 text-xs text-[#555555] hover:bg-white"
                         >
                           {review.mode === 'manual' ? 'Search foods' : 'Enter macros'}
                         </button>
@@ -957,10 +957,10 @@ export default function MenuBuilderPage() {
 
 function StatusBadge({ status }: { status: MatchStatus }) {
   const styles: Record<MatchStatus, string> = {
-    matched_global: 'bg-green-500/15 text-green-400',
-    matched_local: 'bg-blue-500/15 text-blue-400',
+    matched_global: 'bg-[#EAF4EC] text-[#3A7D52]',
+    matched_local: 'bg-[#EAF4EC] text-[#3A7D52]',
     manual: 'bg-amber-500/15 text-amber-400',
-    unmatched: 'bg-slate-600/30 text-slate-400',
+    unmatched: 'bg-[#EAF4EC]/30 text-[#555555]',
   };
   const labels: Record<MatchStatus, string> = {
     matched_global: 'Global',

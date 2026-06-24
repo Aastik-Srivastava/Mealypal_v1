@@ -143,23 +143,23 @@ function OnboardingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen bg-white px-4 py-10 text-[#1A1A1A]">
       <section className="mx-auto w-full max-w-4xl">
         <div className="mb-8 flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-green-400">MealyPAL setup</p>
+            <p className="text-sm font-medium text-[#3A7D52]">MealyPAL setup</p>
             <h1 className="mt-2 text-3xl font-semibold">Complete onboarding</h1>
           </div>
-          <span className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-sm text-slate-300">
+          <span className="rounded-full border border-[#E8EDE8] bg-white px-3 py-1 text-sm text-[#555555]">
             Step {step} of 2
           </span>
         </div>
 
         {step === 1 ? (
-          <div className="rounded-lg border border-slate-700 bg-slate-800 p-6 shadow-xl">
+          <div className="rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl">
             <div className="mb-6">
               <h2 className="text-xl font-semibold">Organization Setup</h2>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-[#555555]">
                 Join your institution or create a new workspace for your team.
               </p>
             </div>
@@ -167,16 +167,16 @@ function OnboardingPage() {
             {isOrgLoading ? (
               <SetupSpinner />
             ) : allOrgs.length > 0 ? (
-              <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-5">
+              <div className="rounded-lg border border-[#4CAF6A]/30 bg-[#EAF4EC] p-5">
                 <h3 className="text-lg font-semibold">
                   You&apos;re in {allOrgs[0].name}
                 </h3>
-                <p className="mt-2 text-sm text-slate-300">
+                <p className="mt-2 text-sm text-[#555555]">
                   Continue to complete your nutrition profile.
                 </p>
                 <button
                   type="button"
-                  className="mt-5 rounded-md bg-green-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400"
+                  className="mt-5 rounded-md bg-[#4CAF6A] px-5 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E]"
                   onClick={() => setStep(2)}
                 >
                   Continue
@@ -187,11 +187,11 @@ function OnboardingPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <button
                     type="button"
-                    className="rounded-lg border border-slate-700 bg-slate-900 p-5 text-left transition hover:border-green-500 hover:bg-slate-900/80"
+                    className="rounded-lg border border-[#E8EDE8] bg-white p-5 text-left transition hover:border-[#4CAF6A] hover:bg-white/80"
                     onClick={() => setShowJoinForm((value) => !value)}
                   >
                     <h3 className="text-lg font-semibold">Join Existing Organization</h3>
-                    <p className="mt-2 text-sm text-slate-400">
+                    <p className="mt-2 text-sm text-[#555555]">
                       Use a join code shared by your hostel or university admin.
                     </p>
                   </button>
@@ -200,20 +200,20 @@ function OnboardingPage() {
                     type="button"
                     className={`rounded-lg border p-5 text-left transition ${
                       canCreateOrg
-                        ? 'border-slate-700 bg-slate-900 hover:border-green-500 hover:bg-slate-900/80'
-                        : 'cursor-not-allowed border-slate-800 bg-slate-900/50 opacity-60'
+                        ? 'border-[#E8EDE8] bg-white hover:border-[#4CAF6A] hover:bg-white/80'
+                        : 'cursor-not-allowed border-[#E8EDE8] bg-white/50 opacity-60'
                     }`}
                     onClick={() => navigate('/create-org')}
                     disabled={!canCreateOrg}
                   >
-                    <h3 className="text-lg font-semibold text-white">
+                    <h3 className="text-lg font-semibold text-[#1A1A1A]">
                       Create New Organization
                     </h3>
-                    <p className="mt-2 text-sm text-slate-400">
+                    <p className="mt-2 text-sm text-[#555555]">
                       Start a new institution workspace and become its admin.
                     </p>
                     {!canCreateOrg ? (
-                      <p className="mt-3 text-xs text-slate-500">
+                      <p className="mt-3 text-xs text-[#7A857A]">
                         Organization creation requires approval. Contact support to get access.
                       </p>
                     ) : null}
@@ -235,7 +235,7 @@ function OnboardingPage() {
           </div>
         ) : (
           <form
-            className="grid gap-6 rounded-lg border border-slate-700 bg-slate-800 p-6 shadow-xl lg:grid-cols-[1fr_320px]"
+            className="grid gap-6 rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl lg:grid-cols-[1fr_320px]"
             onSubmit={handleSubmit}
           >
             <div className="space-y-6">
@@ -246,7 +246,7 @@ function OnboardingPage() {
                 <h2 className="text-xl font-semibold">
                   {hasPersonalized ? 'Profile & Goals' : 'Diet Preference'}
                 </h2>
-                <p className="mt-2 text-sm text-slate-400">
+                <p className="mt-2 text-sm text-[#555555]">
                   {hasPersonalized
                     ? 'Set your starting targets. You can update these later.'
                     : 'Choose the menu preference that best fits you.'}
@@ -257,7 +257,7 @@ function OnboardingPage() {
               {isFeatureFlagLoading ? null : hasPersonalized ? (
                 <>
                   <div>
-                    <span className="text-sm font-medium text-slate-200">Gender</span>
+                    <span className="text-sm font-medium text-[#1A1A1A]">Gender</span>
                     <div className="mt-2 grid grid-cols-3 gap-2">
                       {genderOptions.map((option) => (
                         <button
@@ -265,8 +265,8 @@ function OnboardingPage() {
                           type="button"
                           className={`rounded-md border px-3 py-2 text-sm font-medium transition ${
                             gender === option.value
-                              ? 'border-green-500 bg-green-500 text-slate-950'
-                              : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                              ? 'border-[#4CAF6A] bg-[#4CAF6A] text-[#1A1A1A]'
+                              : 'border-[#E8EDE8] bg-white text-[#555555] hover:border-[#D0D9D0]'
                           }`}
                           onClick={() => setGender(option.value)}
                         >
@@ -278,9 +278,9 @@ function OnboardingPage() {
 
                   <div className="grid gap-4 md:grid-cols-3">
                     <label className="block">
-                      <span className="text-sm font-medium text-slate-200">Age</span>
+                      <span className="text-sm font-medium text-[#1A1A1A]">Age</span>
                       <input
-                        className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                        className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
                         type="number"
                         min="1"
                         step="1"
@@ -292,9 +292,9 @@ function OnboardingPage() {
                     </label>
 
                     <label className="block">
-                      <span className="text-sm font-medium text-slate-200">Height (cm)</span>
+                      <span className="text-sm font-medium text-[#1A1A1A]">Height (cm)</span>
                       <input
-                        className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                        className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
                         type="number"
                         min="1"
                         step="0.1"
@@ -306,9 +306,9 @@ function OnboardingPage() {
                     </label>
 
                     <label className="block">
-                      <span className="text-sm font-medium text-slate-200">Weight (kg)</span>
+                      <span className="text-sm font-medium text-[#1A1A1A]">Weight (kg)</span>
                       <input
-                        className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                        className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
                         type="number"
                         min="1"
                         step="0.1"
@@ -328,7 +328,7 @@ function OnboardingPage() {
 
               {!isFeatureFlagLoading ? (
               <div>
-                <span className="text-sm font-medium text-slate-200">Diet Preference</span>
+                <span className="text-sm font-medium text-[#1A1A1A]">Diet Preference</span>
                 <div className="mt-2 grid gap-3 md:grid-cols-3">
                   {dietPreferenceOptions.map((option) => (
                     <button
@@ -336,8 +336,8 @@ function OnboardingPage() {
                       type="button"
                       className={`rounded-md border px-3 py-2 text-sm font-medium transition ${
                         dietPreference === option.value
-                          ? 'border-green-500 bg-green-500 text-slate-950'
-                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                          ? 'border-[#4CAF6A] bg-[#4CAF6A] text-[#1A1A1A]'
+                          : 'border-[#E8EDE8] bg-white text-[#555555] hover:border-[#D0D9D0]'
                       }`}
                       onClick={() => setDietPreference(option.value)}
                     >
@@ -350,7 +350,7 @@ function OnboardingPage() {
 
               {hasPersonalized ? (
                 <div>
-                  <span className="text-sm font-medium text-slate-200">Goal</span>
+                  <span className="text-sm font-medium text-[#1A1A1A]">Goal</span>
                   <div className="mt-2 grid gap-3 md:grid-cols-3">
                     {goalOptions.map((option) => (
                       <button
@@ -358,16 +358,16 @@ function OnboardingPage() {
                         type="button"
                         className={`rounded-md border p-4 text-left transition ${
                           goal === option.value
-                            ? 'border-green-500 bg-green-500/10'
-                            : 'border-slate-700 bg-slate-900 hover:border-slate-500'
+                            ? 'border-[#4CAF6A] bg-[#EAF4EC]'
+                            : 'border-[#E8EDE8] bg-white hover:border-[#D0D9D0]'
                         }`}
                         onClick={() => setGoal(option.value)}
                       >
                         <span className="block font-semibold">{option.label}</span>
-                        <span className="mt-1 block text-sm text-slate-400">
+                        <span className="mt-1 block text-sm text-[#555555]">
                           {option.description}
                         </span>
-                        <span className="mt-2 block text-sm font-medium text-green-400">
+                        <span className="mt-2 block text-sm font-medium text-[#3A7D52]">
                           {option.calories}
                         </span>
                       </button>
@@ -385,14 +385,14 @@ function OnboardingPage() {
               <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  className="rounded-md border border-slate-700 px-5 py-2.5 font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+                  className="rounded-md border border-[#E8EDE8] px-5 py-2.5 font-medium text-[#555555] transition hover:border-[#D0D9D0] hover:text-[#1A1A1A]"
                   onClick={() => setStep(1)}
                 >
                   Back
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-green-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-70"
+                  className="rounded-md bg-[#4CAF6A] px-5 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E] disabled:cursor-not-allowed disabled:opacity-70"
                   disabled={isSubmitting || isFeatureFlagLoading}
                 >
                   {isSubmitting ? 'Starting...' : 'Start Tracking'}
@@ -401,16 +401,16 @@ function OnboardingPage() {
             </div>
 
             {hasPersonalized ? (
-              <aside className="rounded-lg border border-slate-700 bg-slate-900 p-5">
+              <aside className="rounded-lg border border-[#E8EDE8] bg-white p-5">
                 <h3 className="text-lg font-semibold">Daily targets</h3>
-                <p className="mt-2 text-sm text-slate-400">Your estimated daily targets:</p>
+                <p className="mt-2 text-sm text-[#555555]">Your estimated daily targets:</p>
                 {targets ? (
-                  <p className="mt-4 text-xl font-semibold leading-relaxed text-green-300">
+                  <p className="mt-4 text-xl font-semibold leading-relaxed text-[#3A7D52]">
                     {targets.targetCalories} kcal | {targets.targetProteinG}g protein |{' '}
                     {targets.targetCarbsG}g carbs | {targets.targetFatG}g fat
                   </p>
                 ) : (
-                  <p className="mt-4 text-sm text-slate-400">
+                  <p className="mt-4 text-sm text-[#555555]">
                     Enter age, height, and weight to preview your targets.
                   </p>
                 )}
@@ -425,8 +425,8 @@ function OnboardingPage() {
 
 function SetupSpinner() {
   return (
-    <div className="flex min-h-40 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/60">
-      <svg className="h-6 w-6 animate-spin text-green-500" viewBox="0 0 24 24" fill="none" aria-label="Loading">
+    <div className="flex min-h-40 items-center justify-center rounded-lg border border-[#E8EDE8] bg-white/60">
+      <svg className="h-6 w-6 animate-spin text-[#4CAF6A]" viewBox="0 0 24 24" fill="none" aria-label="Loading">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
       </svg>

@@ -53,24 +53,24 @@ export default function Topbar({ onMenuToggle }: TopbarProps) {
   const title = titleForPath(location.pathname);
 
   return (
-    <header className="flex items-center gap-3 border-b border-slate-800 bg-slate-900 px-4 py-3">
+    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-[#E8EDE8] bg-white/95 px-4 py-3 backdrop-blur">
       <button
         type="button"
         onClick={onMenuToggle}
         aria-label="Open menu"
-        className="rounded-md p-1.5 text-slate-300 hover:bg-slate-800 md:hidden"
+        className="rounded-lg p-1.5 text-[#1C3A2A] hover:bg-[#EAF4EC] md:hidden"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M3 12h18M3 6h18M3 18h18" />
         </svg>
       </button>
 
-      <h1 className="text-base font-semibold text-white">{title}</h1>
+      <h1 className="text-base font-bold text-[#1C3A2A]">{title}</h1>
 
       <div className="ml-auto flex items-center gap-4">
-        <span className="hidden text-sm text-slate-400 sm:inline">{formatToday()}</span>
+        <span className="hidden text-sm text-[#555555] sm:inline">{formatToday()}</span>
         <div
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500/20 text-sm font-semibold text-green-300"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF4EC] text-sm font-semibold text-[#3A7D52]"
           title={profile?.full_name ?? undefined}
           aria-label={profile?.full_name ?? 'User'}
         >

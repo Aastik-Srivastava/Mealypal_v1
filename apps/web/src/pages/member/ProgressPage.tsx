@@ -94,7 +94,7 @@ export default function ProgressPage() {
   );
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-6 text-white">
+    <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       <h1 className="mb-5 text-xl font-semibold">My Progress</h1>
 
       {error && (
@@ -108,7 +108,7 @@ export default function ProgressPage() {
       ) : (
         <>
           {!targets && (
-            <div className="mb-6 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3 text-sm text-slate-300">
+            <div className="mb-6 rounded-xl border border-[#E8EDE8] bg-[#F7F9F6] px-4 py-3 text-sm text-[#555555]">
               Set your nutrition goals to see targets, progress bars, and your weekly chart.
             </div>
           )}
@@ -131,26 +131,26 @@ export default function ProgressPage() {
 
           {/* ---- Weekly chart (needs targets to normalize) ---- */}
           {targets && (
-            <section className="mb-6 rounded-xl border border-slate-800 bg-slate-900 p-4">
-              <h2 className="mb-3 text-sm font-semibold text-slate-300">Calories vs target</h2>
+            <section className="mb-6 rounded-xl border border-[#E8EDE8] bg-white p-4">
+              <h2 className="mb-3 text-sm font-semibold text-[#555555]">Calories vs target</h2>
               <WeeklyProgressChart data={chartData} />
             </section>
           )}
 
           {/* ---- Per-day breakdown ---- */}
           <section>
-            <h2 className="mb-3 text-sm font-semibold text-slate-300">Daily breakdown</h2>
+            <h2 className="mb-3 text-sm font-semibold text-[#555555]">Daily breakdown</h2>
             <div className="space-y-2">
               {days.map((d) => {
                 const logged = isLogged(d);
                 return (
                   <div
                     key={d.logDate}
-                    className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2.5"
+                    className="rounded-lg border border-[#E8EDE8] bg-white px-3 py-2.5"
                   >
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-200">{dayLabel(d.logDate)}</span>
-                      {!logged && <span className="text-xs text-slate-500">No logs</span>}
+                      <span className="text-sm font-medium text-[#1A1A1A]">{dayLabel(d.logDate)}</span>
+                      {!logged && <span className="text-xs text-[#7A857A]">No logs</span>}
                     </div>
 
                     <MetricRow
@@ -188,10 +188,10 @@ function StatCard({
   sub: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-      <p className="text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold leading-none text-white">{value}</p>
-      <p className="mt-1 text-[11px] text-slate-400">{sub}</p>
+    <div className="rounded-xl border border-[#E8EDE8] bg-white p-3">
+      <p className="text-[11px] uppercase tracking-wide text-[#7A857A]">{label}</p>
+      <p className="mt-1 text-2xl font-semibold leading-none text-[#1A1A1A]">{value}</p>
+      <p className="mt-1 text-[11px] text-[#555555]">{sub}</p>
     </div>
   );
 }
@@ -215,14 +215,14 @@ function MetricRow({
 
   return (
     <div className="mb-1.5 last:mb-0">
-      <div className="mb-0.5 flex justify-between text-[11px] text-slate-400">
+      <div className="mb-0.5 flex justify-between text-[11px] text-[#555555]">
         <span>{name}</span>
         <span className={over ? 'text-amber-400' : ''}>
           {value}
           {hasTarget ? ` / ${target}` : ''} {unit}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-700">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAF4EC]">
         {hasTarget && (
           <div
             className="h-full rounded-full"
@@ -243,13 +243,13 @@ function Skeleton() {
     <div className="space-y-6" aria-hidden="true">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-800" />
+          <div key={i} className="h-20 animate-pulse rounded-xl bg-white" />
         ))}
       </div>
-      <div className="h-56 animate-pulse rounded-xl bg-slate-800" />
+      <div className="h-56 animate-pulse rounded-xl bg-white" />
       <div className="space-y-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-lg bg-slate-800" />
+          <div key={i} className="h-20 animate-pulse rounded-lg bg-white" />
         ))}
       </div>
     </div>

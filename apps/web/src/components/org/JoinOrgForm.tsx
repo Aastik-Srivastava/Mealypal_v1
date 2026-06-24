@@ -48,13 +48,13 @@ function JoinOrgForm({ onSuccess }: JoinOrgFormProps) {
 
   return (
     <form
-      className="rounded-lg border border-slate-700 bg-slate-800 p-5 text-white shadow-lg"
+      className="rounded-lg border border-[#E8EDE8] bg-white p-5 text-[#1A1A1A] shadow-lg"
       onSubmit={handleSubmit}
     >
       <label className="block">
-        <span className="text-sm font-medium text-slate-200">Enter Join Code</span>
+        <span className="text-sm font-medium text-[#1A1A1A]">Enter Join Code</span>
         <input
-          className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 uppercase text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+          className="mt-2 w-full rounded-md border border-[#E8EDE8] bg-white px-3 py-2.5 uppercase text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
           value={joinCode}
           onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
           placeholder="COLLEGE2025"
@@ -69,14 +69,14 @@ function JoinOrgForm({ onSuccess }: JoinOrgFormProps) {
       ) : null}
 
       {successMessage ? (
-        <div className="mt-4 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-200">
+        <div className="mt-4 rounded-md border border-[#4CAF6A]/30 bg-[#EAF4EC] px-3 py-2 text-sm text-green-200">
           {successMessage}
         </div>
       ) : null}
 
       <button
         type="submit"
-        className="mt-5 w-full rounded-md bg-green-500 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-70"
+        className="mt-5 w-full rounded-md bg-[#4CAF6A] px-4 py-2.5 font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E] disabled:cursor-not-allowed disabled:opacity-70"
         disabled={isSubmitting}
       >
         {isSubmitting ? 'Joining...' : 'Join Organization'}

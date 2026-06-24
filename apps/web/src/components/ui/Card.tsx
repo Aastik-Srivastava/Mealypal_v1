@@ -9,14 +9,14 @@ interface CardProps {
 }
 
 const PADDING: Record<Padding, string> = {
-  sm: 'p-3',
-  md: 'p-4',
+  sm: 'p-4',
+  md: 'p-5',
   lg: 'p-6',
 };
 
 export default function Card({ children, className = '', padding = 'md' }: CardProps) {
   return (
-    <div className={`rounded-xl border border-slate-700 bg-slate-800 ${PADDING[padding]} ${className}`}>
+    <div className={`rounded-2xl border border-[#E8EDE8] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.05)] ${PADDING[padding]} ${className}`}>
       {children}
     </div>
   );

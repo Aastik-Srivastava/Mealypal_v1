@@ -48,11 +48,14 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   }
 
   return (
-    <aside className="flex h-full w-64 flex-col border-r border-slate-800 bg-slate-900">
+    <aside className="flex h-full w-64 flex-col border-r border-[#E8EDE8] bg-white">
       {/* Brand */}
       <div className="px-5 py-4">
-        <span className="text-lg font-bold tracking-tight text-white">
-          Mealy<span className="text-green-500">PAL</span>
+        <span className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-[#1C3A2A]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EAF4EC] text-sm text-[#3A7D52]">
+            M
+          </span>
+          Mealy<span className="text-[#4CAF6A]">pal</span>
         </span>
       </div>
 
@@ -72,12 +75,12 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
               onClick={onNavigate}
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
                 active
-                  ? 'bg-slate-700 font-medium text-white'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                  ? 'bg-[#EAF4EC] font-semibold text-[#1C3A2A]'
+                  : 'text-[#555555] hover:bg-[#F7F9F6] hover:text-[#3A7D52]'
               }`}
             >
               <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-green-500' : 'bg-transparent'}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-[#4CAF6A]' : 'bg-transparent'}`}
               />
               {item.label}
             </Link>
@@ -92,8 +95,8 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
             onClick={onNavigate}
             className={`block rounded-md px-3 py-1.5 text-xs font-medium transition ${
               location.pathname.startsWith('/superadmin')
-                ? 'bg-amber-500/10 text-amber-300'
-                : 'text-slate-500 hover:bg-slate-800 hover:text-amber-300'
+                ? 'bg-amber-100 text-amber-700'
+                : 'text-[#555555] hover:bg-[#F7F9F6] hover:text-amber-700'
             }`}
           >
             Super Admin
@@ -102,15 +105,15 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       ) : null}
 
       {/* User + sign out */}
-      <div className="border-t border-slate-800 p-3">
+      <div className="border-t border-[#E8EDE8] p-3">
         <div className="mb-2 px-2">
-          <p className="truncate text-sm font-medium text-white">{profile?.full_name ?? 'User'}</p>
-          <p className="text-xs text-slate-500">{roleLabel}</p>
+          <p className="truncate text-sm font-semibold text-[#1A1A1A]">{profile?.full_name ?? 'User'}</p>
+          <p className="text-xs text-[#555555]">{roleLabel}</p>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="w-full rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800"
+          className="w-full rounded-full border border-[#1A1A1A] px-3 py-2 text-sm font-semibold text-[#1A1A1A] transition hover:border-[#2D5A3D] hover:text-[#2D5A3D]"
         >
           Sign Out
         </button>

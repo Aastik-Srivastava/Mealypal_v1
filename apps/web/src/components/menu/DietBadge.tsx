@@ -7,7 +7,7 @@ const DIET_BADGE_CONFIG: Record<
   veg: {
     label: 'Veg',
     marker: '🟢',
-    className: 'bg-green-500/15 text-green-300 ring-green-400/30',
+    className: 'bg-[#EAF4EC] text-[#3A7D52] ring-[#4CAF6A]/30',
   },
   egg: {
     label: 'Contains Egg',

@@ -33,21 +33,26 @@ function SignupPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-900 px-4 py-10 text-white">
-      <section className="w-full max-w-md rounded-lg border border-slate-700 bg-slate-800 p-8 shadow-xl">
-        <div className="mb-8">
-          <p className="text-sm font-medium text-green-400">MealyPAL</p>
-          <h1 className="mt-2 text-3xl font-semibold">Create account</h1>
-          <p className="mt-2 text-sm text-slate-400">
+    <main className="flex min-h-screen items-center justify-center bg-[#F7F9F6] px-4 py-10 text-[#1A1A1A]">
+      <section className="w-full max-w-[440px] rounded-[20px] border border-[#E8EDE8] bg-white p-10 shadow-[0_24px_70px_rgba(28,58,42,0.12)]">
+        <div className="mb-8 text-center">
+          <p className="mx-auto inline-flex items-center gap-2 text-lg font-bold tracking-tight text-[#1C3A2A]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF4EC] text-sm text-[#3A7D52]">
+              M
+            </span>
+            Mealy<span className="text-[#4CAF6A]">pal</span>
+          </p>
+          <h1 className="mt-6 text-3xl font-bold text-[#1C3A2A]">Create account</h1>
+          <p className="mt-2 text-sm leading-6 text-[#555555]">
             Start tracking nutrition for your institution.
           </p>
         </div>
 
         <form className="space-y-5" onSubmit={handleSubmit}>
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Full Name</span>
+            <span className="text-sm font-semibold text-[#1C3A2A]">Full Name</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-[10px] border border-[#D0D9D0] bg-white px-4 py-3 text-[15px] text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               type="text"
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
@@ -57,9 +62,9 @@ function SignupPage() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Email</span>
+            <span className="text-sm font-semibold text-[#1C3A2A]">Email</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-[10px] border border-[#D0D9D0] bg-white px-4 py-3 text-[15px] text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -69,9 +74,9 @@ function SignupPage() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-200">Password</span>
+            <span className="text-sm font-semibold text-[#1C3A2A]">Password</span>
             <input
-              className="mt-2 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+              className="mt-2 w-full rounded-[10px] border border-[#D0D9D0] bg-white px-4 py-3 text-[15px] text-[#1A1A1A] outline-none transition focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -81,13 +86,13 @@ function SignupPage() {
           </label>
 
           {error ? (
-            <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+            <div className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </div>
           ) : null}
 
           <button
-            className="w-full rounded-md bg-green-500 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-70"
+            className="w-full rounded-full bg-[#2D5A3D] px-7 py-3 text-[15px] font-semibold text-white transition hover:bg-[#376A49] disabled:cursor-not-allowed disabled:opacity-70"
             type="submit"
             disabled={isLoading}
           >
@@ -95,9 +100,9 @@ function SignupPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="mt-6 text-center text-sm text-[#555555]">
           Already have an account?{' '}
-          <Link className="font-medium text-green-400 hover:text-green-300" to="/login">
+          <Link className="font-semibold text-[#3A7D52] hover:text-[#2D5A3D]" to="/login">
             Sign in
           </Link>
         </p>

@@ -8,6 +8,8 @@ import { useGoals } from '@/hooks/useGoals';
 import MealSlot from '@/components/menu/MealSlot';
 import CustomFoodForm from '@/components/menu/CustomFoodForm';
 import MacroRing from '@/components/charts/Macroring';
+import ProteinSuggestionCard from '@/components/member/ProteinSuggestionCard';
+import useAuthStore from '@/stores/authStore';
 
 function formatToday(): string {
   return new Date().toLocaleDateString('en-GB', {
@@ -20,6 +22,7 @@ function formatToday(): string {
 export default function TodayMenuPage() {
   const orgId = useOrgStore((s) => s.activeOrg?.id);
   const orgName = useOrgStore((s) => s.activeOrg?.name);
+  const dietPreference = useAuthStore((s) => s.profile?.diet_preference ?? null);
 
   const todaySlots = useMenuStore((s) => s.todaySlots);
   const menuLoading = useMenuStore((s) => s.isLoading);
@@ -109,32 +112,36 @@ export default function TodayMenuPage() {
   console.log('RAW todaySlots.slots:', JSON.stringify(todaySlots?.slots?.map(s => ({ id: s.id, itemCount: s.items?.length, items: s.items }))))
 
   const error = menuError ?? mealError;
+  const proteinGapG = targets ? Math.max(0, targets.targetProteinG - dailyTotals.protein) : 0;
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-6 text-white">
+    <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       {/* ---- Top: daily progress ---- */}
       <header className="mb-6">
-        <p className="text-sm text-slate-400">{formatToday()}</p>
+        <p className="text-sm text-[#555555]">{formatToday()}</p>
         <h1 className="mt-0.5 text-xl font-semibold">Today&rsquo;s Progress</h1>
       </header>
 
       {goalsLoading ? (
         <div className="mb-8 grid grid-cols-4 gap-2" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-800" />
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-white" />
           ))}
         </div>
       ) : tier !== 'basic' && targets ? (
-        <div className="mb-8 grid grid-cols-4 gap-2">
-          <MacroRing label="Calories" current={dailyTotals.calories} target={targets.targetCalories} unit="kcal" color="var(--ring-cal, #22c55e)" />
-          <MacroRing label="Protein" current={dailyTotals.protein} target={targets.targetProteinG} unit="g" color="var(--ring-pro, #38bdf8)" />
-          <MacroRing label="Carbs" current={dailyTotals.carbs} target={targets.targetCarbsG} unit="g" color="var(--ring-carb, #f59e0b)" />
-          <MacroRing label="Fat" current={dailyTotals.fat} target={targets.targetFatG} unit="g" color="var(--ring-fat, #c084fc)" />
-        </div>
+        <>
+          <div className="mb-4 grid grid-cols-4 gap-2">
+            <MacroRing label="Calories" current={dailyTotals.calories} target={targets.targetCalories} unit="kcal" color="var(--ring-cal, #22c55e)" />
+            <MacroRing label="Protein" current={dailyTotals.protein} target={targets.targetProteinG} unit="g" color="var(--ring-pro, #38bdf8)" />
+            <MacroRing label="Carbs" current={dailyTotals.carbs} target={targets.targetCarbsG} unit="g" color="var(--ring-carb, #f59e0b)" />
+            <MacroRing label="Fat" current={dailyTotals.fat} target={targets.targetFatG} unit="g" color="var(--ring-fat, #c084fc)" />
+          </div>
+          <ProteinSuggestionCard proteinGapG={proteinGapG} dietPreference={dietPreference} />
+        </>
       ) : tier !== 'basic' ? (
-        <div className="mb-8 rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3 text-sm text-slate-300">
+        <div className="mb-8 rounded-xl border border-[#E8EDE8] bg-[#F7F9F6] px-4 py-3 text-sm text-[#555555]">
           Complete your profile to see macro targets.{' '}
-          <Link className="font-medium text-green-400 hover:text-green-300" to="/member/goals">
+          <Link className="font-medium text-[#3A7D52] hover:text-[#3A7D52]" to="/member/goals">
             Go to goals
           </Link>
         </div>
@@ -142,8 +149,8 @@ export default function TodayMenuPage() {
 
       {/* ---- Middle: org header + slots ---- */}
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-slate-200">{orgName ?? "Today's Menu"}</h2>
-        <label className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-slate-300">
+        <h2 className="text-base font-semibold text-[#1A1A1A]">{orgName ?? "Today's Menu"}</h2>
+        <label className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-[#555555]">
           <span>Vegetarian Only</span>
           <input
             type="checkbox"
@@ -151,7 +158,7 @@ export default function TodayMenuPage() {
             onChange={(event) => setVegetarianOnly(event.target.checked)}
             className="peer sr-only"
           />
-          <span className="relative h-5 w-9 rounded-full bg-slate-700 transition peer-checked:bg-green-500">
+          <span className="relative h-5 w-9 rounded-full bg-[#EAF4EC] transition peer-checked:bg-[#4CAF6A]">
             <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-4" />
           </span>
         </label>
@@ -203,11 +210,11 @@ function SkeletonSlots() {
   return (
     <div className="space-y-3" aria-hidden="true">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <div className="mb-3 h-4 w-28 animate-pulse rounded bg-slate-700" />
+        <div key={i} className="rounded-xl border border-[#E8EDE8] bg-white p-4">
+          <div className="mb-3 h-4 w-28 animate-pulse rounded bg-[#EAF4EC]" />
           <div className="space-y-2">
-            <div className="h-11 animate-pulse rounded-lg bg-slate-800" />
-            <div className="h-11 animate-pulse rounded-lg bg-slate-800" />
+            <div className="h-11 animate-pulse rounded-lg bg-white" />
+            <div className="h-11 animate-pulse rounded-lg bg-white" />
           </div>
         </div>
       ))}
@@ -217,8 +224,8 @@ function SkeletonSlots() {
 
 function EmptyState() {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 px-4 py-10 text-center">
-      <p className="text-sm text-slate-400">No menu available for today. Check back later.</p>
+    <div className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-10 text-center">
+      <p className="text-sm text-[#555555]">No menu available for today. Check back later.</p>
     </div>
   );
 }

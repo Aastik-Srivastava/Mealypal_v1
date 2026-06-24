@@ -18,9 +18,9 @@ function countDaysSetUp(menu: NestedMenu | null): number {
 function actionBadgeClass(action: string): string {
   if (action.startsWith('org_food')) return 'bg-purple-500/15 text-purple-300';
   if (action.startsWith('member')) return 'bg-amber-500/15 text-amber-300';
-  if (action.startsWith('menu')) return 'bg-sky-500/15 text-sky-300';
-  if (action.startsWith('org')) return 'bg-green-500/15 text-green-300';
-  return 'bg-slate-600/40 text-slate-300';
+  if (action.startsWith('menu')) return 'bg-[#EAF4EC] text-[#3A7D52]';
+  if (action.startsWith('org')) return 'bg-[#EAF4EC] text-[#3A7D52]';
+  return 'bg-[#EAF4EC] text-[#555555]';
 }
 
 function shortTime(iso: string): string {
@@ -64,14 +64,14 @@ export default function DashboardPage() {
   }, [load]);
 
   const proteinColor = (pct: number) =>
-    pct >= 80 ? 'text-green-400' : pct >= 50 ? 'text-amber-400' : 'text-red-400';
+    pct >= 80 ? 'text-[#3A7D52]' : pct >= 50 ? 'text-amber-400' : 'text-red-400';
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl px-4 pb-16 pt-6 text-white">
+    <div className="mx-auto min-h-screen max-w-4xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       {/* Welcome */}
       <header className="mb-6">
         <h1 className="text-xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
-        <p className="mt-0.5 text-sm text-slate-400">{formatToday()}</p>
+        <p className="mt-0.5 text-sm text-[#555555]">{formatToday()}</p>
       </header>
 
       {/* Metric summary */}
@@ -88,26 +88,26 @@ export default function DashboardPage() {
       </div>
 
       {/* This week's menu status */}
-      <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div className="mb-6 rounded-xl border border-[#E8EDE8] bg-white p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-300">This Week&rsquo;s Menu</h2>
+            <h2 className="text-sm font-semibold text-[#555555]">This Week&rsquo;s Menu</h2>
             <p className="mt-1 text-2xl font-semibold">
               {daysSetUp ?? '—'}
-              <span className="text-base font-normal text-slate-500"> / 7 days set up</span>
+              <span className="text-base font-normal text-[#7A857A]"> / 7 days set up</span>
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/admin/menu')}
-            className="shrink-0 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+            className="shrink-0 rounded-lg border border-[#E8EDE8] px-3 py-2 text-sm font-medium text-[#1A1A1A] hover:bg-white"
           >
             View Menu Builder
           </button>
         </div>
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-700">
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EAF4EC]">
           <div
-            className="h-full rounded-full bg-green-500"
+            className="h-full rounded-full bg-[#4CAF6A]"
             style={{ width: `${((daysSetUp ?? 0) / 7) * 100}%`, transition: 'width 400ms ease' }}
           />
         </div>
@@ -122,25 +122,25 @@ export default function DashboardPage() {
 
       {/* Recent activity */}
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-slate-300">Recent activity</h2>
-        <div className="rounded-xl border border-slate-800 bg-slate-900">
+        <h2 className="mb-3 text-sm font-semibold text-[#555555]">Recent activity</h2>
+        <div className="rounded-xl border border-[#E8EDE8] bg-white">
           {isLoading && recent.length === 0 ? (
             <div className="space-y-2 p-3" aria-hidden="true">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-8 animate-pulse rounded bg-slate-800" />
+                <div key={i} className="h-8 animate-pulse rounded bg-white" />
               ))}
             </div>
           ) : recent.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-slate-400">No admin activity recorded yet</p>
+            <p className="px-4 py-8 text-center text-sm text-[#555555]">No admin activity recorded yet</p>
           ) : (
-            <ul className="divide-y divide-slate-800">
+            <ul className="divide-y divide-[#E8EDE8]">
               {recent.map((e) => (
                 <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${actionBadgeClass(e.action)}`}>
                     {e.action}
                   </span>
-                  <span className="truncate text-slate-300">{e.actorName ?? '—'}</span>
-                  <span className="ml-auto shrink-0 text-xs text-slate-500">{shortTime(e.created_at)}</span>
+                  <span className="truncate text-[#555555]">{e.actorName ?? '—'}</span>
+                  <span className="ml-auto shrink-0 text-xs text-[#7A857A]">{shortTime(e.created_at)}</span>
                 </li>
               ))}
             </ul>
@@ -163,12 +163,12 @@ function MiniCard({
   loading?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-      <p className="text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
+    <div className="rounded-xl border border-[#E8EDE8] bg-white p-3">
+      <p className="text-[11px] uppercase tracking-wide text-[#7A857A]">{label}</p>
       {loading ? (
-        <div className="mt-1.5 h-6 w-12 animate-pulse rounded bg-slate-800" />
+        <div className="mt-1.5 h-6 w-12 animate-pulse rounded bg-white" />
       ) : (
-        <p className={`mt-1 text-xl font-semibold leading-none ${valueClassName ?? 'text-white'}`}>{value}</p>
+        <p className={`mt-1 text-xl font-semibold leading-none ${valueClassName ?? 'text-[#1A1A1A]'}`}>{value}</p>
       )}
     </div>
   );
@@ -179,7 +179,7 @@ function QuickAction({ label, onClick }: { label: string; onClick: () => void })
     <button
       type="button"
       onClick={onClick}
-      className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-sm font-medium text-slate-200 transition hover:border-green-500 hover:text-green-300"
+      className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-3 text-left text-sm font-medium text-[#1A1A1A] transition hover:border-[#4CAF6A] hover:text-[#3A7D52]"
     >
       {label}
     </button>

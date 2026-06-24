@@ -122,14 +122,14 @@ export default function FoodAliasesPage() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl px-4 pb-16 pt-6 text-white">
+    <div className="mx-auto min-h-screen max-w-4xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       <h1 className="mb-5 text-xl font-semibold">Food Aliases</h1>
 
       {/* Add alias form */}
-      <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="mb-3 text-sm font-semibold text-slate-300">Add alias</h2>
+      <div className="mb-6 rounded-xl border border-[#E8EDE8] bg-white p-4">
+        <h2 className="mb-3 text-sm font-semibold text-[#555555]">Add alias</h2>
         {!orgId ? (
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-[#555555]">
             The food picker is org-scoped — select an active organization to add aliases.
           </p>
         ) : (
@@ -139,21 +139,21 @@ export default function FoodAliasesPage() {
               value={aliasText}
               onChange={(e) => setAliasText(e.target.value)}
               placeholder="Alias text (e.g. “aloo” → Potato)"
-              className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 outline-none focus:border-green-500"
+              className="w-full rounded-md border border-[#E8EDE8] bg-[#F7F9F6] px-3 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8A948A] outline-none focus:border-[#4CAF6A]"
             />
 
             {selectedFood ? (
-              <div className="flex items-center justify-between rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+              <div className="flex items-center justify-between rounded-md border border-[#E8EDE8] bg-[#F7F9F6] px-3 py-2 text-sm">
                 <span>
-                  Target: <span className="font-medium text-white">{selectedFood.name}</span>
-                  <span className="ml-2 text-xs text-slate-500">
+                  Target: <span className="font-medium text-[#1A1A1A]">{selectedFood.name}</span>
+                  <span className="ml-2 text-xs text-[#7A857A]">
                     ({selectedFood.source === 'global' ? 'Global' : 'Org'})
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedFood(null)}
-                  className="text-xs text-slate-400 hover:text-white"
+                  className="text-xs text-[#555555] hover:text-[#1A1A1A]"
                 >
                   Change
                 </button>
@@ -172,7 +172,7 @@ export default function FoodAliasesPage() {
               type="button"
               onClick={handleSubmit}
               disabled={submitting || !aliasText.trim() || !selectedFood}
-              className="rounded-lg bg-green-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-green-400 disabled:opacity-50"
+              className="rounded-lg bg-[#4CAF6A] px-4 py-2 text-sm font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E] disabled:opacity-50"
             >
               {submitting ? 'Adding…' : 'Add Alias'}
             </button>
@@ -189,8 +189,8 @@ export default function FoodAliasesPage() {
             onClick={() => setFilter(f)}
             className={`rounded-full px-3 py-1 text-xs font-medium transition ${
               filter === f
-                ? 'bg-green-500/15 text-green-300'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-[#EAF4EC] text-[#3A7D52]'
+                : 'bg-white text-[#555555] hover:text-[#1A1A1A]'
             }`}
           >
             {f === 'all' ? 'All' : f === 'global' ? 'Global only' : 'Org-scoped only'}
@@ -205,9 +205,9 @@ export default function FoodAliasesPage() {
       )}
 
       {/* Aliases table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-800">
+      <div className="overflow-x-auto rounded-xl border border-[#E8EDE8]">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-slate-900 text-xs uppercase tracking-wide text-slate-500">
+          <thead className="bg-white text-xs uppercase tracking-wide text-[#7A857A]">
             <tr>
               <th className="px-3 py-2.5 font-medium">Alias</th>
               <th className="px-3 py-2.5 font-medium">Target Food</th>
@@ -216,12 +216,12 @@ export default function FoodAliasesPage() {
               <th className="px-3 py-2.5 font-medium">Date</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-[#E8EDE8]">
             {isLoading ? (
               <SkeletonRows cols={5} />
             ) : aliases.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-3 py-12 text-center text-slate-400">
+                <td colSpan={5} className="px-3 py-12 text-center text-[#555555]">
                   No aliases yet.
                 </td>
               </tr>
@@ -229,22 +229,22 @@ export default function FoodAliasesPage() {
               aliases.map((a) => {
                 const isGlobal = a.organization_id == null;
                 return (
-                  <tr key={a.id} className="bg-slate-900/40 hover:bg-slate-800/40">
-                    <td className="px-3 py-2.5 font-medium text-slate-100">{a.alias}</td>
-                    <td className="px-3 py-2.5 text-slate-300">{a.targetFoodName ?? '—'}</td>
+                  <tr key={a.id} className="bg-white/40 hover:bg-[#F7F9F6]">
+                    <td className="px-3 py-2.5 font-medium text-[#1A1A1A]">{a.alias}</td>
+                    <td className="px-3 py-2.5 text-[#555555]">{a.targetFoodName ?? '—'}</td>
                     <td className="px-3 py-2.5">
                       <span
                         className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
                           isGlobal
-                            ? 'bg-green-500/15 text-green-300'
-                            : 'bg-sky-500/15 text-sky-300'
+                            ? 'bg-[#EAF4EC] text-[#3A7D52]'
+                            : 'bg-[#EAF4EC] text-[#3A7D52]'
                         }`}
                       >
                         {isGlobal ? 'Global' : 'Org'}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-slate-400">{a.createdByName ?? '—'}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-slate-400">
+                    <td className="px-3 py-2.5 text-[#555555]">{a.createdByName ?? '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-[#555555]">
                       {formatDate(a.created_at)}
                     </td>
                   </tr>
@@ -262,10 +262,10 @@ function SkeletonRows({ cols }: { cols: number }) {
   return (
     <>
       {[0, 1, 2, 3].map((i) => (
-        <tr key={i} aria-hidden="true" className="bg-slate-900/40">
+        <tr key={i} aria-hidden="true" className="bg-white/40">
           {Array.from({ length: cols }).map((_, j) => (
             <td key={j} className="px-3 py-3">
-              <div className="h-4 animate-pulse rounded bg-slate-800" />
+              <div className="h-4 animate-pulse rounded bg-white" />
             </td>
           ))}
         </tr>

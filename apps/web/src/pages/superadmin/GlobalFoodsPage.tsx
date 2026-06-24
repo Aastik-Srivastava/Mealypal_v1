@@ -104,7 +104,7 @@ export default function GlobalFoodsPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 pt-6 text-white">
+    <div className="mx-auto min-h-screen max-w-5xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Global Food Database</h1>
         <button
@@ -113,7 +113,7 @@ export default function GlobalFoodsPage() {
             setEditTarget(null);
             setFormOpen(true);
           }}
-          className="rounded-lg bg-green-500 px-3 py-2 text-sm font-semibold text-slate-950 transition hover:bg-green-400"
+          className="rounded-lg bg-[#4CAF6A] px-3 py-2 text-sm font-semibold text-[#1A1A1A] transition hover:bg-[#5BBF6E]"
         >
           + Add Food
         </button>
@@ -125,7 +125,7 @@ export default function GlobalFoodsPage() {
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           placeholder="Search global foods…"
-          className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 outline-none focus:border-green-500"
+          className="w-full rounded-md border border-[#E8EDE8] bg-[#F7F9F6] px-3 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8A948A] outline-none focus:border-[#4CAF6A]"
         />
       </div>
 
@@ -135,9 +135,9 @@ export default function GlobalFoodsPage() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-800">
+      <div className="overflow-x-auto rounded-xl border border-[#E8EDE8]">
         <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="bg-slate-900 text-xs uppercase tracking-wide text-slate-500">
+          <thead className="bg-white text-xs uppercase tracking-wide text-[#7A857A]">
             <tr>
               <th className="px-3 py-2.5 font-medium">Name</th>
               <th className="px-3 py-2.5 font-medium">Cal</th>
@@ -150,26 +150,26 @@ export default function GlobalFoodsPage() {
               <th className="px-3 py-2.5 font-medium" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-[#E8EDE8]">
             {isLoading ? (
               <SkeletonRows cols={9} />
             ) : foods.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-3 py-12 text-center text-slate-400">
+                <td colSpan={9} className="px-3 py-12 text-center text-[#555555]">
                   No foods found.
                 </td>
               </tr>
             ) : (
               foods.map((f) => (
-                <tr key={f.id} className="bg-slate-900/40 hover:bg-slate-800/40">
-                  <td className="px-3 py-2.5 font-medium text-slate-100">{f.name}</td>
-                  <td className="px-3 py-2.5 text-slate-300">{Math.round(f.calories)}</td>
-                  <td className="px-3 py-2.5 text-slate-300">{f.protein}g</td>
-                  <td className="px-3 py-2.5 text-slate-300">{f.carbs}g</td>
-                  <td className="px-3 py-2.5 text-slate-300">{f.fats}g</td>
-                  <td className="px-3 py-2.5 text-slate-400">{f.serving_label ?? '—'}</td>
+                <tr key={f.id} className="bg-white/40 hover:bg-[#F7F9F6]">
+                  <td className="px-3 py-2.5 font-medium text-[#1A1A1A]">{f.name}</td>
+                  <td className="px-3 py-2.5 text-[#555555]">{Math.round(f.calories)}</td>
+                  <td className="px-3 py-2.5 text-[#555555]">{f.protein}g</td>
+                  <td className="px-3 py-2.5 text-[#555555]">{f.carbs}g</td>
+                  <td className="px-3 py-2.5 text-[#555555]">{f.fats}g</td>
+                  <td className="px-3 py-2.5 text-[#555555]">{f.serving_label ?? '—'}</td>
                   <td className="px-3 py-2.5">
-                    <span className="inline-block rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-medium text-green-300">
+                    <span className="inline-block rounded-full bg-[#EAF4EC] px-2 py-0.5 text-xs font-medium text-[#3A7D52]">
                       Global
                     </span>
                   </td>
@@ -178,7 +178,7 @@ export default function GlobalFoodsPage() {
                       type="button"
                       onClick={() => toggleVerified(f)}
                       className={`inline-flex h-5 w-9 items-center rounded-full transition ${
-                        f.verified ? 'bg-green-500' : 'bg-slate-600'
+                        f.verified ? 'bg-[#4CAF6A]' : 'bg-[#EAF4EC]'
                       }`}
                       aria-pressed={!!f.verified}
                       aria-label={f.verified ? 'Verified' : 'Not verified'}
@@ -197,7 +197,7 @@ export default function GlobalFoodsPage() {
                         setEditTarget(f);
                         setFormOpen(true);
                       }}
-                      className="rounded-md border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                      className="rounded-md border border-[#E8EDE8] px-2.5 py-1 text-xs font-medium text-[#1A1A1A] hover:bg-white"
                     >
                       Edit
                     </button>
@@ -210,7 +210,7 @@ export default function GlobalFoodsPage() {
       </div>
 
       {/* Pagination */}
-      <div className="mt-4 flex items-center justify-between text-sm text-slate-400">
+      <div className="mt-4 flex items-center justify-between text-sm text-[#555555]">
         <span>
           {total} food{total === 1 ? '' : 's'}
         </span>
@@ -219,7 +219,7 @@ export default function GlobalFoodsPage() {
             type="button"
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="rounded-md border border-slate-700 px-3 py-1.5 disabled:opacity-40"
+            className="rounded-md border border-[#E8EDE8] px-3 py-1.5 disabled:opacity-40"
           >
             Prev
           </button>
@@ -230,7 +230,7 @@ export default function GlobalFoodsPage() {
             type="button"
             onClick={() => setPage((p) => (p + 1 < totalPages ? p + 1 : p))}
             disabled={page + 1 >= totalPages}
-            className="rounded-md border border-slate-700 px-3 py-1.5 disabled:opacity-40"
+            className="rounded-md border border-[#E8EDE8] px-3 py-1.5 disabled:opacity-40"
           >
             Next
           </button>
@@ -294,12 +294,12 @@ function GlobalFoodForm({
   }
 
   const inputCls =
-    'w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 outline-none focus:border-green-500';
+    'w-full rounded-md border border-[#E8EDE8] bg-[#F7F9F6] px-3 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8A948A] outline-none focus:border-[#4CAF6A]';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 text-white shadow-xl"
+        className="w-full max-w-md rounded-2xl border border-[#E8EDE8] bg-white p-5 text-[#1A1A1A] shadow-xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -320,10 +320,10 @@ function GlobalFoodForm({
         {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
 
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={submit} className="flex-1 rounded-lg bg-green-500 px-3 py-2.5 font-semibold text-slate-950 hover:bg-green-400">
+          <button type="button" onClick={submit} className="flex-1 rounded-lg bg-[#4CAF6A] px-3 py-2.5 font-semibold text-[#1A1A1A] hover:bg-[#5BBF6E]">
             {initial ? 'Save changes' : 'Add Food'}
           </button>
-          <button type="button" onClick={onClose} className="rounded-lg border border-slate-700 px-3 py-2.5 font-medium text-slate-300 hover:bg-slate-800">
+          <button type="button" onClick={onClose} className="rounded-lg border border-[#E8EDE8] px-3 py-2.5 font-medium text-[#555555] hover:bg-white">
             Cancel
           </button>
         </div>
@@ -336,10 +336,10 @@ function SkeletonRows({ cols }: { cols: number }) {
   return (
     <>
       {[0, 1, 2, 3, 4].map((i) => (
-        <tr key={i} aria-hidden="true" className="bg-slate-900/40">
+        <tr key={i} aria-hidden="true" className="bg-white/40">
           {Array.from({ length: cols }).map((_, j) => (
             <td key={j} className="px-3 py-3">
-              <div className="h-4 animate-pulse rounded bg-slate-800" />
+              <div className="h-4 animate-pulse rounded bg-white" />
             </td>
           ))}
         </tr>

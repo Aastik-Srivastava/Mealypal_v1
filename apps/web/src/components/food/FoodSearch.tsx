@@ -18,7 +18,7 @@ const formatMacroSummary = (food: Food | OrgFood) =>
 function SearchIcon() {
   return (
     <svg
-      className="h-4 w-4 text-slate-400"
+      className="h-4 w-4 text-[#555555]"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -37,7 +37,7 @@ function SearchIcon() {
 function Spinner() {
   return (
     <svg
-      className="h-4 w-4 animate-spin text-green-400"
+      className="h-4 w-4 animate-spin text-[#3A7D52]"
       fill="none"
       viewBox="0 0 24 24"
       aria-hidden="true"
@@ -55,14 +55,14 @@ function Spinner() {
 function SourceBadge({ source }: { source: 'global' | 'local' }) {
   if (source === 'global') {
     return (
-      <span className="rounded-full border border-green-500/40 bg-green-500/10 px-2 py-0.5 text-xs font-medium text-green-300">
+      <span className="rounded-full border border-[#4CAF6A]/40 bg-[#EAF4EC] px-2 py-0.5 text-xs font-medium text-[#3A7D52]">
         Global
       </span>
     );
   }
 
   return (
-    <span className="rounded-full border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-300">
+    <span className="rounded-full border border-[#4CAF6A]/40 bg-[#EAF4EC] px-2 py-0.5 text-xs font-medium text-[#3A7D52]">
       Local
     </span>
   );
@@ -156,7 +156,7 @@ function FoodSearch({
           <SearchIcon />
         </span>
         <input
-          className="w-full rounded-md border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-10 text-white outline-none transition placeholder:text-slate-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+          className="w-full rounded-md border border-[#E8EDE8] bg-white py-2.5 pl-10 pr-10 text-[#1A1A1A] outline-none transition placeholder:text-[#7A857A] focus:border-[#4CAF6A] focus:ring-2 focus:ring-[#4CAF6A]/25"
           type="search"
           value={term}
           onChange={(event) => {
@@ -175,28 +175,28 @@ function FoodSearch({
       </div>
 
       {showDropdown ? (
-        <div className="absolute z-20 mt-2 w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-800 shadow-xl">
+        <div className="absolute z-20 mt-2 w-full overflow-hidden rounded-lg border border-[#E8EDE8] bg-white shadow-xl">
           {isLoading ? (
-            <div className="flex items-center gap-2 px-4 py-3 text-sm text-slate-400">
+            <div className="flex items-center gap-2 px-4 py-3 text-sm text-[#555555]">
               <Spinner />
               Searching...
             </div>
           ) : error ? (
             <div className="px-4 py-3 text-sm text-red-200">{error}</div>
           ) : hasSearched && results.length === 0 ? (
-            <div className="px-4 py-3 text-sm text-slate-400">No results found</div>
+            <div className="px-4 py-3 text-sm text-[#555555]">No results found</div>
           ) : (
             <ul className="max-h-72 overflow-y-auto">
               {results.map((result) => (
                 <li key={`${result.source}-${result.id}`}>
                   <button
                     type="button"
-                    className="flex w-full items-start justify-between gap-3 border-b border-slate-700/70 px-4 py-3 text-left transition last:border-b-0 hover:bg-slate-900/80"
+                    className="flex w-full items-start justify-between gap-3 border-b border-[#E8EDE8] px-4 py-3 text-left transition last:border-b-0 hover:bg-white/80"
                     onClick={() => handleSelect(result)}
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-white">{result.name}</p>
-                      <p className="mt-1 text-sm text-slate-400">{formatMacroSummary(result)}</p>
+                      <p className="truncate font-medium text-[#1A1A1A]">{result.name}</p>
+                      <p className="mt-1 text-sm text-[#555555]">{formatMacroSummary(result)}</p>
                     </div>
                     <SourceBadge source={result.source} />
                   </button>
