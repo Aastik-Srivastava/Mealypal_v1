@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 
 import ProtectedRoute from '@/components/shared/ProtectedRoute';
@@ -119,31 +119,35 @@ function RoleGate({ allow }: { allow: Role | 'superadmin' }) {
 function App() {
   const initialize = useAuthStore((state) => state.initialize);
   const user = useAuthStore((state) => state.user);
+  const isAuthLoading = useAuthStore((state) => state.isLoading);
   const activeOrg = useOrgStore((state) => state.activeOrg);
+  const isOrgLoading = useOrgStore((state) => state.isLoading);
   const loadFeatureFlags = useFeatureFlagStore((state) => state.loadFeatureFlags);
   const clearFeatureFlags = useFeatureFlagStore((state) => state.clearFeatureFlags);
-  const loadedFeatureFlagContext = useRef<string | null>(null);
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
 
   useEffect(() => {
+    if (isAuthLoading || isOrgLoading) {
+      return;
+    }
+
     if (!user || !activeOrg) {
-      loadedFeatureFlagContext.current = null;
       clearFeatureFlags();
       return;
     }
 
-    const contextKey = `${user.id}:${activeOrg.id}`;
-
-    if (loadedFeatureFlagContext.current === contextKey) {
-      return;
-    }
-
-    loadedFeatureFlagContext.current = contextKey;
     void loadFeatureFlags(user.id, activeOrg.id);
-  }, [activeOrg, clearFeatureFlags, loadFeatureFlags, user]);
+  }, [
+    user?.id,
+    activeOrg?.id,
+    isAuthLoading,
+    isOrgLoading,
+    clearFeatureFlags,
+    loadFeatureFlags,
+  ]);
 
   return (
     <BrowserRouter>

@@ -24,6 +24,10 @@ const useMenuStore = create<MenuState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const todaySlots = await getMenuForToday(orgId);
+      console.log('[menuStore] fetchTodayMenu setting todaySlots', {
+        orgId,
+        todaySlots,
+      });
       set({ todaySlots, isLoading: false });
     } catch (err) {
       set({

@@ -48,6 +48,8 @@ export default function TodayMenuPage() {
   // Load menu first, then logs — logged-item macros are derived from the
   // menu in todaySlots. Re-runs whenever the active org changes.
   useEffect(() => {
+
+    
     if (!orgId) return;
     let cancelled = false;
     (async () => {
@@ -104,6 +106,7 @@ export default function TodayMenuPage() {
             : slot.items,
         }))
     : [];
+  console.log('RAW todaySlots.slots:', JSON.stringify(todaySlots?.slots?.map(s => ({ id: s.id, itemCount: s.items?.length, items: s.items }))))
 
   const error = menuError ?? mealError;
 

@@ -78,7 +78,7 @@ export async function getOrgPlan(orgId: string): Promise<OrgPlan | null> {
   const { data, error } = await db
     .from('org_plans')
     .select('*')
-    .eq('org_id', orgId)
+    .eq('organization_id', orgId)
     .maybeSingle();
 
   throwIfError(error, 'Failed to load organization plan');
@@ -91,6 +91,12 @@ export async function getUserOverrides(userId: string): Promise<UserFeatureOverr
     .select('*')
     .eq('user_id', userId);
 
+  console.log('[flags] user overrides fetch:', {
+    userId,
+    data,
+    error,
+  });
+
   throwIfError(error, 'Failed to load user feature overrides');
   return (data ?? []) as UserFeatureOverride[];
 }
@@ -99,7 +105,7 @@ export async function getOrgOverrides(orgId: string): Promise<OrgFeatureOverride
   const { data, error } = await db
     .from('org_feature_overrides')
     .select('*')
-    .eq('org_id', orgId);
+    .eq('organization_id', orgId);
 
   throwIfError(error, 'Failed to load organization feature overrides');
   return (data ?? []) as OrgFeatureOverride[];

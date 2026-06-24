@@ -3,7 +3,7 @@ import type { Tables } from './database';
 export type NestedMenuItem = Tables<'menu_items'>;
 
 export type NestedMenuSlot = Tables<'menu_slots'> & {
-  meal_type_config: Tables<'meal_type_configs'>;
+  meal_type_config: Tables<'meal_type_configs'> | null;
   items: NestedMenuItem[];
 };
 

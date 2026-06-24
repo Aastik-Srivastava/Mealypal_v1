@@ -52,38 +52,51 @@ const uniquePlanKeys = (plans: Array<UserPlan | OrgPlan | null>): string[] =>
       plans
         .map((plan) => plan?.plan_key)
         .filter((planKey): planKey is string => Boolean(planKey)),
-    ),
+      ),
   );
+
+const DEBUG_FEATURE_KEY = 'student.personalized_nutrition';
 
 export function resolveFeature(featureKey: string, state: FeatureFlagState): boolean {
   const userOverride = state.userOverrides.find(
     (override) => override.feature_key === featureKey && !isExpired(override.expires_at),
   );
+  let finalValue: boolean;
 
   if (userOverride) {
-    return userOverride.enabled;
+    finalValue = userOverride.enabled;
+  } else {
+    const orgOverride = state.orgOverrides.find(
+      (override) => override.feature_key === featureKey && !isExpired(override.expires_at),
+    );
+
+    if (orgOverride) {
+      finalValue = orgOverride.enabled;
+    } else {
+      const userPlanKey = state.userPlan?.plan_key;
+      if (userPlanKey && state.planFeatures[userPlanKey]?.includes(featureKey)) {
+        finalValue = true;
+      } else {
+        const orgPlanKey = state.orgPlan?.plan_key;
+        if (orgPlanKey && state.planFeatures[orgPlanKey]?.includes(featureKey)) {
+          finalValue = true;
+        } else {
+          const flag = state.flags.find((featureFlag) => featureFlag.feature_key === featureKey);
+          finalValue = flag?.default_enabled ?? false;
+        }
+      }
+    }
   }
 
-  const orgOverride = state.orgOverrides.find(
-    (override) => override.feature_key === featureKey && !isExpired(override.expires_at),
-  );
-
-  if (orgOverride) {
-    return orgOverride.enabled;
+  if (featureKey === DEBUG_FEATURE_KEY) {
+    console.log('[featureFlagStore] resolve student.personalized_nutrition', {
+      userOverrides: state.userOverrides,
+      foundUserOverride: userOverride ?? null,
+      finalValue,
+    });
   }
 
-  const userPlanKey = state.userPlan?.plan_key;
-  if (userPlanKey && state.planFeatures[userPlanKey]?.includes(featureKey)) {
-    return true;
-  }
-
-  const orgPlanKey = state.orgPlan?.plan_key;
-  if (orgPlanKey && state.planFeatures[orgPlanKey]?.includes(featureKey)) {
-    return true;
-  }
-
-  const flag = state.flags.find((featureFlag) => featureFlag.feature_key === featureKey);
-  return flag?.default_enabled ?? false;
+  return finalValue;
 }
 
 export const useFeatureFlagStore = create<FeatureFlagState>((set) => ({
@@ -100,6 +113,11 @@ export const useFeatureFlagStore = create<FeatureFlagState>((set) => ({
         getUserOverrides(userId),
         getOrgOverrides(orgId),
       ]);
+
+      console.log('[featureFlagStore] raw user_feature_overrides', {
+        userId,
+        userOverrides,
+      });
 
       const planFeatureEntries = await Promise.all(
         uniquePlanKeys([userPlan, orgPlan]).map(async (planKey) => [

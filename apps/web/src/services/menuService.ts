@@ -18,6 +18,32 @@ type MenuDay = Tables<'menu_days'>;
 type MenuSlot = Tables<'menu_slots'>;
 type MenuItem = Tables<'menu_items'>;
 type DayOfWeek = Tables<'menu_days'>['day_of_week'];
+const DAY_KEYS: DayOfWeek[] = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+];
+
+type RawNestedMenuSlot = MenuSlot & {
+  meal_type_config?: Tables<'meal_type_configs'> | null;
+  meal_type_configs?: Tables<'meal_type_configs'> | null;
+  items?: MenuItem[] | null;
+  menu_items?: MenuItem[] | null;
+};
+
+type RawNestedMenuDay = MenuDay & {
+  slots?: RawNestedMenuSlot[] | null;
+  menu_slots?: RawNestedMenuSlot[] | null;
+};
+
+type RawNestedMenu = Menu & {
+  days?: RawNestedMenuDay[] | null;
+  menu_days?: RawNestedMenuDay[] | null;
+};
 
 /* ------------------------------------------------------------------ */
 /* Internal helpers                                                   */
@@ -39,6 +65,26 @@ function formatHuman(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function normalizeNestedMenu(menu: RawNestedMenu): NestedMenu {
+  const days = menu.days ?? menu.menu_days ?? [];
+
+  return {
+    ...menu,
+    days: days.map((day) => {
+      const slots = day.slots ?? day.menu_slots ?? [];
+
+      return {
+        ...day,
+        slots: slots.map((slot) => ({
+          ...slot,
+          meal_type_config: slot.meal_type_config ?? slot.meal_type_configs ?? null,
+          items: slot.items ?? slot.menu_items ?? [],
+        })),
+      };
+    }),
+  } as NestedMenu;
+}
+
 /* ------------------------------------------------------------------ */
 /* 1. Week boundaries                                                 */
 /* ------------------------------------------------------------------ */
@@ -50,6 +96,11 @@ export function getWeekStartDate(date: Date): Date {
   const dayOfWeek = d.getDay(); // 0 = Sunday … 6 = Saturday
   const daysSinceMonday = (dayOfWeek + 6) % 7; // Mon→0 … Sun→6
   d.setDate(d.getDate() - daysSinceMonday);
+  console.log('[menuService] getWeekStartDate', {
+    inputDate: date,
+    returnedMondayDate: d,
+    returnedMondayDateString: toDateString(d),
+  });
   return d;
 }
 
@@ -112,8 +163,25 @@ export async function getMenuForWeek(
         *,
         slots:menu_slots (
           *,
-          meal_type_config:meal_type_configs ( * ),
-          items:menu_items ( * )
+          meal_type_config_id,
+          meal_type_config:meal_type_configs (
+            id,
+            name,
+            display_order
+          ),
+          items:menu_items (
+            id,
+            food_name_raw,
+            calories,
+            protein,
+            carbs,
+            fats,
+            match_status,
+            display_order,
+            global_food_id,
+            org_food_id,
+            diet_type
+          )
         )
       )
     `,
@@ -121,10 +189,17 @@ export async function getMenuForWeek(
     .eq('organization_id', orgId)
     .eq('week_start_date', weekStartStr)
     .maybeSingle();
+  console.log('[menuService] menus SELECT raw result', {
+    orgId,
+    weekStart,
+    weekStartStr,
+    data,
+    error,
+  });
   check(error, 'getMenuForWeek');
   if (!data) return null;
 
-  return data as unknown as NestedMenu;
+  return normalizeNestedMenu(data as unknown as RawNestedMenu);
 }
 
 /* ------------------------------------------------------------------ */
@@ -134,12 +209,27 @@ export async function getMenuForWeek(
 export async function getMenuForToday(orgId: string): Promise<DailyView | null> {
   const today = new Date();
   const weekStart = getWeekStartDate(today);
+  const weekStartStr = toDateString(weekStart);
+
+  console.log('[menuService] getMenuForToday week lookup', {
+    orgId,
+    today,
+    weekStart,
+    weekStartStr,
+  });
 
   const menu = await getMenuForWeek(orgId, weekStart);
   if (!menu) return null;
 
   const todayStr = toDateString(today);
+  const todayDayOfWeek = DAY_KEYS[(today.getDay() + 6) % 7];
   const day = menu.days.find((d) => d.date === todayStr);
+  console.log('[menuService] getMenuForToday day lookup', {
+    todayStr,
+    dayOfWeekUsed: todayDayOfWeek,
+    menuDays: menu.days,
+    foundDay: day ?? null,
+  });
   if (!day) return null;
 
   return {
