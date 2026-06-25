@@ -31,6 +31,7 @@ const CreateOrgPage = lazy(() => import('@/pages/auth/CreateOrgPage'));
 const TodayMenuPage = lazy(() => import('@/pages/member/TodayMenuPage'));
 const ProgressPage = lazy(() => import('@/pages/member/ProgressPage'));
 const GoalsPage = lazy(() => import('@/pages/member/GoalsPage'));
+const MemberHelpPage = lazy(() => import('@/pages/member/HelpPage'));
 
 const DashboardPage = lazy(() => import('@/pages/admin/DashboardPage'));
 const MenuBuilderPage = lazy(() => import('@/pages/admin/Menubuilderpage'));
@@ -39,6 +40,7 @@ const MembersPage = lazy(() => import('@/pages/admin/MembersPage'));
 const AnalyticsPage = lazy(() => import('@/pages/admin/AnalyticsPage'));
 const MessAnalyticsPage = lazy(() => import('@/pages/admin/MessAnalyticsPage'));
 const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage'));
+const AdminHelpPage = lazy(() => import('@/pages/admin/HelpPage'));
 
 const OverviewPage = lazy(() => import('@/pages/superadmin/OverviewPage'));
 const GlobalFoodsPage = lazy(() => import('@/pages/superadmin/GlobalFoodsPage'));
@@ -175,6 +177,7 @@ function App() {
               <Route path="/member/today" element={<TodayMenuPage />} />
               <Route path="/member/progress" element={<ProgressPage />} />
               <Route path="/member/goals" element={<GoalsPage />} />
+              <Route path="/member/help" element={<MemberHelpPage />} />
             </Route>
 
             {/* Admin */}
@@ -186,6 +189,7 @@ function App() {
               <Route path="/admin/analytics" element={<AnalyticsPage />} />
               <Route path="/admin/mess-analytics" element={<MessAnalyticsPage />} />
               <Route path="/admin/audit-log" element={<AuditLogPage />} />
+              <Route path="/admin/help" element={<AdminHelpPage />} />
             </Route>
 
             {/* Super admin */}

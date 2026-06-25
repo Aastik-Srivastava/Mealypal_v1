@@ -10,13 +10,14 @@ interface SidebarProps {
   onNavigate?: () => void;
 }
 
-type NavItem = { to: string; label: string };
+type NavItem = { to: string; label: string; icon?: string };
 type AdminNavItem = NavItem & { requiresFlag?: string };
 
 const MEMBER_NAV: NavItem[] = [
   { to: '/member/today', label: "Today's Menu" },
   { to: '/member/progress', label: 'Progress' },
   { to: '/member/goals', label: 'Goals' },
+  { to: '/member/help', label: 'Help', icon: '?' },
 ];
 
 const ADMIN_NAV: AdminNavItem[] = [
@@ -27,6 +28,7 @@ const ADMIN_NAV: AdminNavItem[] = [
   { to: '/admin/analytics', label: 'Analytics' },
   { to: '/admin/mess-analytics', label: 'Mess Analytics', requiresFlag: 'org.analytics_dashboard' },
   { to: '/admin/audit-log', label: 'Audit Log' },
+  { to: '/admin/help', label: 'Help', icon: '?' },
 ];
 
 const SUPERADMIN_NAV: NavItem[] = [
@@ -94,9 +96,19 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
               }`}
               title={locked ? 'Contact us to upgrade' : undefined}
             >
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-[#4CAF6A]' : 'bg-transparent'}`}
-              />
+              {item.icon ? (
+                <span
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                    active ? 'bg-[#4CAF6A] text-white' : 'border border-[#D0D9D0] text-[#7A857A]'
+                  }`}
+                >
+                  {item.icon}
+                </span>
+              ) : (
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-[#4CAF6A]' : 'bg-transparent'}`}
+                />
+              )}
               {item.label}
               {locked && <LockIcon />}
             </Link>

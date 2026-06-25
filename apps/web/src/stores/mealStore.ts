@@ -5,7 +5,8 @@ import { useOrgStore } from '@/stores/orgStore';
 import useMenuStore from '@/stores/menuStore';
 import {
   addCustomItem as addCustomItemService,
-  getTodayLogs,
+  getLogsForDate,
+  getTodayString,
   logItem as logItemService,
   removeCustomItem as removeCustomItemService,
   removeItemLog as removeItemLogService,
@@ -14,16 +15,17 @@ import type { MacroTotals, MealLogCustomItem } from '@/services/mealLogService';
 import type { NestedMenuItem } from '@/types/menu';
 
 type MealState = {
-  confirmedItemIds: Set<string>;
-  logIdByMenuItemId: Map<string, string>;
+  confirmedItemCounts: Map<string, number>;
+  logIdsByMenuItemId: Map<string, string[]>;
   customItems: MealLogCustomItem[];
   dailyTotals: MacroTotals;
   isLoading: boolean;
   error: string | null;
 
-  fetchToday: (orgId: string) => Promise<void>;
+  fetchToday: (orgId: string, date?: Date) => Promise<void>;
+  fetchForDate: (orgId: string, date?: Date) => Promise<void>;
   logItem: (menuItemId: string, orgId: string) => Promise<void>;
-  removeItemLog: (menuItemId: string) => Promise<void>;
+  removeLastServing: (menuItemId: string) => Promise<void>;
   addCustomItem: (data: {
     mealTypeName: string;
     foodName: string;
@@ -35,25 +37,31 @@ type MealState = {
 
 const EMPTY_TOTALS: MacroTotals = { calories: 0, protein: 0, carbs: 0, fat: 0 };
 
-function getConfirmedMenuItems(confirmedIds: Set<string>): NestedMenuItem[] {
+function toDateString(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getConfirmedMenuItems(confirmedCounts: Map<string, number>): NestedMenuItem[] {
   const todaySlots = useMenuStore.getState().todaySlots;
   if (!todaySlots) return [];
 
-  return todaySlots.slots.flatMap((slot) =>
-    slot.items.filter((item) => confirmedIds.has(item.id)),
-  );
+  return todaySlots.slots.flatMap((slot) => slot.items.filter((item) => confirmedCounts.has(item.id)));
 }
 
 function recalculateTotals(
   confirmedItems: NestedMenuItem[],
+  confirmedCounts: Map<string, number>,
   customItems: MealLogCustomItem[],
 ): MacroTotals {
   const fromMenu = confirmedItems.reduce(
     (acc, item) => ({
-      calories: acc.calories + item.calories,
-      protein: acc.protein + item.protein,
-      carbs: acc.carbs + item.carbs,
-      fat: acc.fat + item.fats,
+      calories: acc.calories + item.calories * (confirmedCounts.get(item.id) ?? 0),
+      protein: acc.protein + item.protein * (confirmedCounts.get(item.id) ?? 0),
+      carbs: acc.carbs + item.carbs * (confirmedCounts.get(item.id) ?? 0),
+      fat: acc.fat + item.fats * (confirmedCounts.get(item.id) ?? 0),
     }),
     { ...EMPTY_TOTALS },
   );
@@ -77,40 +85,46 @@ function recalculateTotals(
 }
 
 function recalculateDailyTotals(
-  confirmedIds: Set<string>,
+  confirmedCounts: Map<string, number>,
   customItems: MealLogCustomItem[],
 ): MacroTotals {
-  return recalculateTotals(getConfirmedMenuItems(confirmedIds), customItems);
+  return recalculateTotals(getConfirmedMenuItems(confirmedCounts), confirmedCounts, customItems);
 }
 
 const useMealStore = create<MealState>((set, get) => ({
-  confirmedItemIds: new Set<string>(),
-  logIdByMenuItemId: new Map<string, string>(),
+  confirmedItemCounts: new Map<string, number>(),
+  logIdsByMenuItemId: new Map<string, string[]>(),
   customItems: [],
   dailyTotals: { ...EMPTY_TOTALS },
   isLoading: false,
   error: null,
 
-  fetchToday: async (orgId) => {
+  fetchToday: async (orgId, date) => {
+    await get().fetchForDate(orgId, date);
+  },
+
+  fetchForDate: async (orgId, date) => {
     const userId = useAuthStore.getState().user?.id;
     if (!userId) return;
 
     set({ isLoading: true, error: null });
     try {
-      const { menuLogs, customLogs } = await getTodayLogs(userId, orgId);
+      const logDate = date ? toDateString(date) : getTodayString();
+      const { menuLogs, customLogs } = await getLogsForDate(userId, orgId, logDate);
 
-      const confirmedItemIds = new Set<string>();
-      const logIdByMenuItemId = new Map<string, string>();
+      const confirmedItemCounts = new Map<string, number>();
+      const logIdsByMenuItemId = new Map<string, string[]>();
       for (const log of menuLogs) {
-        confirmedItemIds.add(log.menu_item_id);
-        logIdByMenuItemId.set(log.menu_item_id, log.id);
+        const existingLogIds = logIdsByMenuItemId.get(log.menu_item_id) ?? [];
+        logIdsByMenuItemId.set(log.menu_item_id, [...existingLogIds, log.id]);
+        confirmedItemCounts.set(log.menu_item_id, (confirmedItemCounts.get(log.menu_item_id) ?? 0) + 1);
       }
 
       set({
-        confirmedItemIds,
-        logIdByMenuItemId,
+        confirmedItemCounts,
+        logIdsByMenuItemId,
         customItems: customLogs,
-        dailyTotals: recalculateDailyTotals(confirmedItemIds, customLogs),
+        dailyTotals: recalculateDailyTotals(confirmedItemCounts, customLogs),
         isLoading: false,
       });
     } catch (e) {
@@ -127,54 +141,59 @@ const useMealStore = create<MealState>((set, get) => ({
 
     // Snapshot for rollback.
     const prev = {
-      confirmedItemIds: get().confirmedItemIds,
-      logIdByMenuItemId: get().logIdByMenuItemId,
+      confirmedItemCounts: get().confirmedItemCounts,
+      logIdsByMenuItemId: get().logIdsByMenuItemId,
       dailyTotals: get().dailyTotals,
     };
 
-    // Optimistic: mark logged + recompute totals immediately.
-    const nextIds = new Set(prev.confirmedItemIds);
-    nextIds.add(menuItemId);
+    const nextCounts = new Map(prev.confirmedItemCounts);
+    nextCounts.set(menuItemId, (nextCounts.get(menuItemId) ?? 0) + 1);
     set({
-      confirmedItemIds: nextIds,
-      dailyTotals: recalculateDailyTotals(nextIds, get().customItems),
+      confirmedItemCounts: nextCounts,
+      dailyTotals: recalculateDailyTotals(nextCounts, get().customItems),
       error: null,
     });
 
     try {
       const log = await logItemService(userId, menuItemId, orgId);
-      const nextMap = new Map(get().logIdByMenuItemId);
-      nextMap.set(menuItemId, log.id);
-      set({ logIdByMenuItemId: nextMap });
+      const nextMap = new Map(get().logIdsByMenuItemId);
+      nextMap.set(menuItemId, [...(nextMap.get(menuItemId) ?? []), log.id]);
+      set({ logIdsByMenuItemId: nextMap });
     } catch (e) {
       set({
-        confirmedItemIds: prev.confirmedItemIds,
-        logIdByMenuItemId: prev.logIdByMenuItemId,
+        confirmedItemCounts: prev.confirmedItemCounts,
+        logIdsByMenuItemId: prev.logIdsByMenuItemId,
         dailyTotals: prev.dailyTotals,
         error: e instanceof Error ? e.message : 'Failed to log item.',
       });
     }
   },
 
-  removeItemLog: async (menuItemId) => {
-    const logId = get().logIdByMenuItemId.get(menuItemId);
+  removeLastServing: async (menuItemId) => {
+    const logIds = get().logIdsByMenuItemId.get(menuItemId) ?? [];
+    const logId = logIds.at(-1);
     if (!logId) return;
 
     const prev = {
-      confirmedItemIds: get().confirmedItemIds,
-      logIdByMenuItemId: get().logIdByMenuItemId,
+      confirmedItemCounts: get().confirmedItemCounts,
+      logIdsByMenuItemId: get().logIdsByMenuItemId,
       dailyTotals: get().dailyTotals,
     };
 
-    // Optimistic removal.
-    const nextIds = new Set(prev.confirmedItemIds);
-    nextIds.delete(menuItemId);
-    const nextMap = new Map(prev.logIdByMenuItemId);
-    nextMap.delete(menuItemId);
+    const nextCounts = new Map(prev.confirmedItemCounts);
+    const nextCount = Math.max(0, (nextCounts.get(menuItemId) ?? 0) - 1);
+    if (nextCount === 0) nextCounts.delete(menuItemId);
+    else nextCounts.set(menuItemId, nextCount);
+
+    const nextMap = new Map(prev.logIdsByMenuItemId);
+    const remainingLogIds = logIds.slice(0, -1);
+    if (remainingLogIds.length === 0) nextMap.delete(menuItemId);
+    else nextMap.set(menuItemId, remainingLogIds);
+
     set({
-      confirmedItemIds: nextIds,
-      logIdByMenuItemId: nextMap,
-      dailyTotals: recalculateDailyTotals(nextIds, get().customItems),
+      confirmedItemCounts: nextCounts,
+      logIdsByMenuItemId: nextMap,
+      dailyTotals: recalculateDailyTotals(nextCounts, get().customItems),
       error: null,
     });
 
@@ -182,8 +201,8 @@ const useMealStore = create<MealState>((set, get) => ({
       await removeItemLogService(logId);
     } catch (e) {
       set({
-        confirmedItemIds: prev.confirmedItemIds,
-        logIdByMenuItemId: prev.logIdByMenuItemId,
+        confirmedItemCounts: prev.confirmedItemCounts,
+        logIdsByMenuItemId: prev.logIdsByMenuItemId,
         dailyTotals: prev.dailyTotals,
         error: e instanceof Error ? e.message : 'Failed to remove log.',
       });
@@ -201,7 +220,7 @@ const useMealStore = create<MealState>((set, get) => ({
       const customItems = [...get().customItems, row];
       set({
         customItems,
-        dailyTotals: recalculateDailyTotals(get().confirmedItemIds, customItems),
+        dailyTotals: recalculateDailyTotals(get().confirmedItemCounts, customItems),
       });
     } catch (e) {
       set({ error: e instanceof Error ? e.message : 'Failed to add custom item.' });
@@ -215,7 +234,7 @@ const useMealStore = create<MealState>((set, get) => ({
       const customItems = get().customItems.filter((c) => c.id !== id);
       set({
         customItems,
-        dailyTotals: recalculateDailyTotals(get().confirmedItemIds, customItems),
+        dailyTotals: recalculateDailyTotals(get().confirmedItemCounts, customItems),
       });
     } catch (e) {
       set({ error: e instanceof Error ? e.message : 'Failed to remove custom item.' });

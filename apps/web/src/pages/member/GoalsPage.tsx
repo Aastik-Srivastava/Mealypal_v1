@@ -39,7 +39,7 @@ const goalLabels: Record<GoalType, string> = {
 function GoalsPage() {
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
-  const { targets } = useGoals();
+  const { targets, tier, needsProfileSetup, isLoading } = useGoals();
 
   const [isEditing, setIsEditing] = useState(false);
   const [gender, setGender] = useState<GenderType>(profile?.gender ?? 'other');
@@ -139,7 +139,21 @@ function GoalsPage() {
           <h1 className="mt-2 text-3xl font-semibold">My Goals</h1>
         </div>
 
-        {isEditing ? (
+        {isLoading ? (
+          <div className="flex min-h-48 items-center justify-center rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl">
+            <svg className="h-7 w-7 animate-spin text-[#4CAF6A]" viewBox="0 0 24 24" fill="none" aria-label="Loading goals">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
+            </svg>
+          </div>
+        ) : tier === 'basic' ? (
+          <section className="rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl">
+            <h2 className="text-xl font-semibold">Personalized nutrition is a premium feature</h2>
+            <p className="mt-2 text-sm text-[#555555]">
+              Your menu and meal logging still work. Upgrade to unlock calculated calorie and macro targets.
+            </p>
+          </section>
+        ) : isEditing || needsProfileSetup ? (
           <form
             className="grid gap-6 rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl lg:grid-cols-[1fr_320px]"
             onSubmit={handleSubmit}
@@ -281,7 +295,7 @@ function GoalsPage() {
               )}
             </aside>
           </form>
-        ) : (
+        ) : targets ? (
           <div className="space-y-6">
             <section className="rounded-lg border border-[#E8EDE8] bg-white p-6 shadow-xl">
               <h2 className="text-xl font-semibold">Current stats</h2>
@@ -372,7 +386,7 @@ function GoalsPage() {
               </button>
             </div>
           </div>
-        )}
+        ) : null}
       </section>
     </main>
   );

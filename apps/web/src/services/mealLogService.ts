@@ -48,6 +48,7 @@ export async function logItem(
   userId: string,
   menuItemId: string,
   orgId: string,
+  logDate = getTodayString(),
 ): Promise<MealLog> {
   // Pull the item's macro snapshot + its meal type name (via slot → config).
   const { data: itemData, error: itemError } = await supabase
@@ -68,7 +69,7 @@ export async function logItem(
       user_id: userId,
       menu_item_id: menuItemId,
       organization_id: orgId,
-      log_date: getTodayString(),
+      log_date: logDate,
       meal_type_name: mealTypeName,
       calories: menuItem.calories,
       protein_g: menuItem.protein,
@@ -142,23 +143,31 @@ export async function getTodayLogs(
   userId: string,
   orgId: string,
 ): Promise<{ menuLogs: MealLog[]; customLogs: MealLogCustomItem[] }> {
-  const today = getTodayString();
+  return getLogsForDate(userId, orgId, getTodayString());
+}
 
+export async function getLogsForDate(
+  userId: string,
+  orgId: string,
+  logDate: string,
+): Promise<{ menuLogs: MealLog[]; customLogs: MealLogCustomItem[] }> {
   const menuRes = await supabase
     .from('meal_logs')
     .select('*')
     .eq('user_id', userId)
     .eq('organization_id', orgId)
-    .eq('log_date', today);
-  check(menuRes.error, 'getTodayLogs/menu');
+    .eq('log_date', logDate)
+    .order('logged_at', { ascending: true });
+  check(menuRes.error, 'getLogsForDate/menu');
 
   const customRes = await supabase
     .from('meal_log_custom_items')
     .select('*')
     .eq('user_id', userId)
     .eq('organization_id', orgId)
-    .eq('log_date', today);
-  check(customRes.error, 'getTodayLogs/custom');
+    .eq('log_date', logDate)
+    .order('logged_at', { ascending: true });
+  check(customRes.error, 'getLogsForDate/custom');
 
   return {
     menuLogs: (menuRes.data ?? []) as MealLog[],

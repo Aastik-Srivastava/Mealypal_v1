@@ -12,12 +12,22 @@ import Skeleton from '@/components/ui/Skeleton';
 import ProteinSuggestionCard from '@/components/member/ProteinSuggestionCard';
 import useAuthStore from '@/stores/authStore';
 
-function formatToday(): string {
-  return new Date().toLocaleDateString('en-GB', {
+function formatDisplayDate(date: Date): string {
+  return date.toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
+}
+
+function dateOnlyKey(date: Date): string {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
 }
 
 export default function TodayMenuPage() {
@@ -28,15 +38,15 @@ export default function TodayMenuPage() {
   const todaySlots = useMenuStore((s) => s.todaySlots);
   const menuLoading = useMenuStore((s) => s.isLoading);
   const menuError = useMenuStore((s) => s.error);
-  const fetchTodayMenu = useMenuStore((s) => s.fetchTodayMenu);
+  const fetchMenuForDate = useMenuStore((s) => s.fetchMenuForDate);
 
-  const confirmedItemIds = useMealStore((s) => s.confirmedItemIds);
+  const confirmedItemCounts = useMealStore((s) => s.confirmedItemCounts);
   const customItems = useMealStore((s) => s.customItems);
   const dailyTotals = useMealStore((s) => s.dailyTotals);
   const mealError = useMealStore((s) => s.error);
-  const fetchToday = useMealStore((s) => s.fetchToday);
+  const fetchForDate = useMealStore((s) => s.fetchForDate);
   const logItem = useMealStore((s) => s.logItem);
-  const removeItemLog = useMealStore((s) => s.removeItemLog);
+  const removeLastServing = useMealStore((s) => s.removeLastServing);
   const addCustomItem = useMealStore((s) => s.addCustomItem);
   const removeCustomItem = useMealStore((s) => s.removeCustomItem);
 
@@ -48,34 +58,50 @@ export default function TodayMenuPage() {
   // Which slot's "add custom" sheet is open (null = closed).
   const [customFormSlot, setCustomFormSlot] = useState<string | null>(null);
   const [vegetarianOnly, setVegetarianOnly] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+
+  const isViewingToday = dateOnlyKey(selectedDate) === dateOnlyKey(new Date());
+  const dayOptions = [
+    { label: 'Yesterday', date: addDays(new Date(), -1) },
+    { label: 'Today', date: new Date() },
+    { label: 'Tomorrow', date: addDays(new Date(), 1) },
+  ];
 
   // Load menu first, then logs — logged-item macros are derived from the
   // menu in todaySlots. Re-runs whenever the active org changes.
   useEffect(() => {
-
-    
     if (!orgId) return;
     let cancelled = false;
     (async () => {
-      await fetchTodayMenu(orgId);
-      if (!cancelled) await fetchToday(orgId);
+      await fetchMenuForDate(orgId, selectedDate);
+      if (!cancelled) await fetchForDate(orgId, selectedDate);
     })();
     return () => {
       cancelled = true;
     };
-  }, [orgId, fetchTodayMenu, fetchToday]);
+  }, [orgId, selectedDate, fetchMenuForDate, fetchForDate]);
 
-  async function handleToggle(menuItemId: string) {
-    if (!orgId) return;
-    const wasConfirmed = confirmedItemIds.has(menuItemId);
+  async function handleLogItem(menuItemId: string) {
+    if (!orgId || !isViewingToday) return;
 
     setLoadingItemIds((s) => new Set(s).add(menuItemId));
     try {
-      if (wasConfirmed) {
-        await removeItemLog(menuItemId);
-      } else {
-        await logItem(menuItemId, orgId);
-      }
+      await logItem(menuItemId, orgId);
+    } finally {
+      setLoadingItemIds((s) => {
+        const next = new Set(s);
+        next.delete(menuItemId);
+        return next;
+      });
+    }
+  }
+
+  async function handleRemoveLastServing(menuItemId: string) {
+    if (!isViewingToday) return;
+
+    setLoadingItemIds((s) => new Set(s).add(menuItemId));
+    try {
+      await removeLastServing(menuItemId);
     } finally {
       setLoadingItemIds((s) => {
         const next = new Set(s);
@@ -90,7 +116,7 @@ export default function TodayMenuPage() {
     calories: number;
     proteinG: number;
   }) {
-    if (!customFormSlot) return;
+    if (!customFormSlot || !isViewingToday) return;
     await addCustomItem({
       mealTypeName: customFormSlot,
       foodName: data.foodName,
@@ -110,8 +136,6 @@ export default function TodayMenuPage() {
             : slot.items,
         }))
     : [];
-  console.log('RAW todaySlots.slots:', JSON.stringify(todaySlots?.slots?.map(s => ({ id: s.id, itemCount: s.items?.length, items: s.items }))))
-
   const error = menuError ?? mealError;
   const proteinGapG = targets ? Math.max(0, targets.targetProteinG - dailyTotals.protein) : 0;
 
@@ -119,7 +143,7 @@ export default function TodayMenuPage() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-6 text-[#1A1A1A]">
       {/* ---- Top: daily progress ---- */}
       <header className="mb-6">
-        <p className="text-sm text-[#555555]">{formatToday()}</p>
+        <p className="text-sm text-[#555555]">{formatDisplayDate(selectedDate)}</p>
         <h1 className="mt-0.5 text-xl font-semibold">Today&rsquo;s Progress</h1>
       </header>
 
@@ -149,6 +173,32 @@ export default function TodayMenuPage() {
       ) : null}
 
       {/* ---- Middle: org header + slots ---- */}
+      <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-[#E8EDE8] bg-white p-2">
+        {dayOptions.map((option) => {
+          const selected = dateOnlyKey(option.date) === dateOnlyKey(selectedDate);
+          return (
+            <button
+              key={option.label}
+              type="button"
+              onClick={() => setSelectedDate(option.date)}
+              className={`rounded-full px-3 py-2 text-sm font-semibold transition ${
+                selected
+                  ? 'bg-[#4CAF6A] text-[#1A1A1A]'
+                  : 'text-[#555555] hover:bg-[#EAF4EC] hover:text-[#3A7D52]'
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {!isViewingToday ? (
+        <div className="mb-4 rounded-xl border border-[#E8EDE8] bg-[#F7F9F6] px-4 py-3 text-sm text-[#555555]">
+          Viewing {formatDisplayDate(selectedDate)} — logging is only available for today.
+        </div>
+      ) : null}
+
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-[#1A1A1A]">{orgName ?? "Today's Menu"}</h2>
         <label className="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-[#555555]">
@@ -174,7 +224,7 @@ export default function TodayMenuPage() {
       {menuLoading && !todaySlots ? (
         <SkeletonSlots />
       ) : slots.length === 0 ? (
-        <EmptyState />
+        <EmptyState selectedDate={selectedDate} />
       ) : (
         <div className="space-y-3">
           {slots.map((slot) => {
@@ -183,12 +233,14 @@ export default function TodayMenuPage() {
               <MealSlot
                 key={slot.id}
                 slot={{ id: slot.id, mealTypeName, items: slot.items }}
-                confirmedItemIds={confirmedItemIds}
+                confirmedItemCounts={confirmedItemCounts}
                 loadingItemIds={loadingItemIds}
-                onItemToggle={handleToggle}
+                onItemLog={handleLogItem}
+                onRemoveLastServing={handleRemoveLastServing}
                 onAddCustom={() => setCustomFormSlot(mealTypeName)}
                 customItems={customItems.filter((c) => c.meal_type_name === mealTypeName)}
                 onRemoveCustom={removeCustomItem}
+                canLog={isViewingToday}
                 emphasizeMacros={!goalsLoading && tier === 'basic'}
               />
             );
@@ -196,7 +248,7 @@ export default function TodayMenuPage() {
         </div>
       )}
 
-      {customFormSlot && (
+      {customFormSlot && isViewingToday && (
         <CustomFoodForm
           slotName={customFormSlot}
           onSave={handleSaveCustom}
@@ -223,10 +275,12 @@ function SkeletonSlots() {
   );
 }
 
-function EmptyState() {
+function EmptyState({ selectedDate }: { selectedDate: Date }) {
   return (
     <div className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-10 text-center">
-      <p className="text-sm text-[#555555]">No menu available for today. Check back later.</p>
+      <p className="text-sm text-[#555555]">
+        No menu available for {formatDisplayDate(selectedDate)}. Check back later.
+      </p>
     </div>
   );
 }

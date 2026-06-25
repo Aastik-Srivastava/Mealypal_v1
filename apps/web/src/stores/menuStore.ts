@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { getMenuForToday, getMenuForWeek } from '@/services/menuService';
+import { getMenuForDate, getMenuForToday, getMenuForWeek } from '@/services/menuService';
 import type { NestedMenu, DailyView } from '@/types/menu';
 
 type MenuState = {
@@ -10,6 +10,7 @@ type MenuState = {
   error: string | null;
 
   fetchTodayMenu: (orgId: string) => Promise<void>;
+  fetchMenuForDate: (orgId: string, date: Date) => Promise<void>;
   fetchWeekMenu: (orgId: string, weekStart: Date) => Promise<void>;
   clearMenu: () => void;
 };
@@ -24,14 +25,23 @@ const useMenuStore = create<MenuState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const todaySlots = await getMenuForToday(orgId);
-      console.log('[menuStore] fetchTodayMenu setting todaySlots', {
-        orgId,
-        todaySlots,
-      });
       set({ todaySlots, isLoading: false });
     } catch (err) {
       set({
         error: err instanceof Error ? err.message : "Failed to load today's menu.",
+        isLoading: false,
+      });
+    }
+  },
+
+  fetchMenuForDate: async (orgId, date) => {
+    set({ isLoading: true, error: null });
+    try {
+      const todaySlots = await getMenuForDate(orgId, date);
+      set({ todaySlots, isLoading: false });
+    } catch (err) {
+      set({
+        error: err instanceof Error ? err.message : 'Failed to load menu for this date.',
         isLoading: false,
       });
     }

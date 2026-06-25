@@ -16,17 +16,30 @@ export function useGoals(): {
   targets: MacroTargets | null;
   isOnboardingComplete: boolean;
   tier: GoalsTier;
+  needsProfileSetup: boolean;
   isLoading: boolean;
 } {
   const { enabled: hasPersonalized, isLoading } = useFeatureFlag('student.personalized_nutrition');
   const profile = useAuthStore((s) => s.profile);
 
   if (isLoading) {
-    return { targets: null, isOnboardingComplete: false, tier: 'basic', isLoading: true };
+    return {
+      targets: null,
+      isOnboardingComplete: false,
+      tier: 'basic',
+      needsProfileSetup: false,
+      isLoading: true,
+    };
   }
 
   if (!hasPersonalized) {
-    return { targets: null, isOnboardingComplete: true, tier: 'basic', isLoading: false };
+    return {
+      targets: null,
+      isOnboardingComplete: true,
+      tier: 'basic',
+      needsProfileSetup: false,
+      isLoading: false,
+    };
   }
 
   const isOnboardingComplete = profile?.onboarding_status === 'completed';
@@ -36,9 +49,16 @@ export function useGoals(): {
     !profile.height_cm ||
     !profile.weight_kg ||
     !profile.gender ||
-    !profile.goal
+    !profile.goal ||
+    !profile.age
   ) {
-    return { targets: null, isOnboardingComplete, tier: 'personalized', isLoading: false };
+    return {
+      targets: null,
+      isOnboardingComplete,
+      tier: 'personalized',
+      needsProfileSetup: true,
+      isLoading: false,
+    };
   }
 
   const targets = calculateTargets(
@@ -49,5 +69,11 @@ export function useGoals(): {
     profile.goal as GoalType,
   );
 
-  return { targets, isOnboardingComplete, tier: 'personalized', isLoading: false };
+  return {
+    targets,
+    isOnboardingComplete,
+    tier: 'personalized',
+    needsProfileSetup: false,
+    isLoading: false,
+  };
 }

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import DietBadge from '@/components/menu/DietBadge';
 import type { Tables } from '@/types/database';
 
@@ -5,65 +7,121 @@ type MenuItem = Tables<'menu_items'>;
 
 interface FoodItemProps {
   item: MenuItem;
-  isConfirmed: boolean;
-  onToggle: () => void;
+  count: number;
+  onLog: () => void;
+  onRemoveLastServing: () => void;
   isLoading?: boolean;
   emphasizeMacros?: boolean;
+  canLog?: boolean;
 }
 
 export default function FoodItem({
   item,
-  isConfirmed,
-  onToggle,
+  count,
+  onLog,
+  onRemoveLastServing,
   isLoading = false,
   emphasizeMacros = false,
+  canLog = true,
 }: FoodItemProps) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      disabled={isLoading}
-      className={`relative flex w-full items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-left transition-all duration-150 ${
-        isConfirmed
-          ? 'border-[#4CAF6A] bg-[#EAF4EC] text-[#1A1A1A]'
-          : 'border-transparent bg-[#EAF4EC] text-[#555555]'
-      } ${isLoading ? 'cursor-wait' : 'hover:brightness-110'}`}
-    >
-      <span className="shrink-0">{isConfirmed ? <CheckIcon /> : <EmptyCircleIcon />}</span>
+  const [showServingActions, setShowServingActions] = useState(false);
+  const isConfirmed = count >= 1;
 
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="min-w-0 truncate text-sm font-medium">{item.food_name_raw}</span>
-          <DietBadge dietType={item.diet_type} />
+  useEffect(() => {
+    if (!showServingActions) return undefined;
+    const timeout = window.setTimeout(() => setShowServingActions(false), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [showServingActions, count]);
+
+  const handlePrimaryClick = () => {
+    if (!canLog || isLoading) return;
+    if (count === 0) {
+      onLog();
+      return;
+    }
+    setShowServingActions((value) => !value);
+  };
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={handlePrimaryClick}
+        disabled={isLoading || !canLog}
+        className={`relative flex w-full items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-left transition-all duration-150 ${
+          isConfirmed
+            ? 'border-[#4CAF6A] bg-[#EAF4EC] text-[#1A1A1A]'
+            : 'border-transparent bg-[#EAF4EC] text-[#555555]'
+        } ${isLoading ? 'cursor-wait' : canLog ? 'hover:brightness-110' : 'cursor-default opacity-80'}`}
+      >
+        <span className="relative shrink-0">
+          {isConfirmed ? <CheckIcon /> : <EmptyCircleIcon />}
+          {count > 1 ? (
+            <span className="absolute -bottom-2 -right-2 rounded-full bg-[#3A7D52] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              x{count}
+            </span>
+          ) : null}
         </span>
-        {emphasizeMacros ? (
-          <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-base font-semibold text-[#3A7D52]">
-              {Math.round(item.calories)} kcal
-            </span>
-            <span className="text-sm font-semibold text-[#3A7D52]">{item.protein}g protein</span>
-            <span className={`text-xs ${isConfirmed ? 'text-[#555555]' : 'text-[#555555]'}`}>
-              {item.carbs}g C · {item.fats}g F
-            </span>
+
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="min-w-0 truncate text-sm font-medium">{item.food_name_raw}</span>
+            <DietBadge dietType={item.diet_type} />
           </span>
-        ) : (
-          <span className={`block text-xs ${isConfirmed ? 'text-[#555555]' : 'text-[#555555]'}`}>
-            {item.protein}g P · {item.carbs}g C · {item.fats}g F
+          {emphasizeMacros ? (
+            <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-base font-semibold text-[#3A7D52]">
+                {Math.round(item.calories)} kcal
+              </span>
+              <span className="text-sm font-semibold text-[#3A7D52]">{item.protein}g protein</span>
+              <span className="text-xs text-[#555555]">
+                {item.carbs}g C · {item.fats}g F
+              </span>
+            </span>
+          ) : (
+            <span className="block text-xs text-[#555555]">
+              {item.protein}g P · {item.carbs}g C · {item.fats}g F
+            </span>
+          )}
+        </span>
+
+        <span className={`shrink-0 font-semibold ${emphasizeMacros ? 'hidden' : 'text-sm'}`}>
+          {Math.round(item.calories)}
+          <span className="ml-1 text-xs font-normal text-[#555555]">kcal</span>
+        </span>
+
+        {isLoading && (
+          <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/50">
+            <Spinner />
           </span>
         )}
-      </span>
+      </button>
 
-      <span className={`shrink-0 font-semibold ${emphasizeMacros ? 'hidden' : 'text-sm'}`}>
-        {Math.round(item.calories)}
-        <span className="ml-1 text-xs font-normal text-[#555555]">kcal</span>
-      </span>
-
-      {isLoading && (
-        <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/50">
-          <Spinner />
-        </span>
-      )}
-    </button>
+      {canLog && count >= 1 && showServingActions ? (
+        <div className="flex flex-wrap gap-2 pl-8">
+          <button
+            type="button"
+            onClick={() => {
+              onLog();
+              setShowServingActions(true);
+            }}
+            className="rounded-md border border-[#4CAF6A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#3A7D52] transition hover:bg-[#EAF4EC]"
+          >
+            + Another serving
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onRemoveLastServing();
+              setShowServingActions(false);
+            }}
+            className="rounded-md border border-red-500/30 bg-white px-3 py-1.5 text-xs font-semibold text-red-500 transition hover:bg-red-50"
+          >
+            Remove one
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

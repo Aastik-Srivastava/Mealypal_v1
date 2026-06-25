@@ -10,18 +10,10 @@ import { useOrgStore } from '@/stores/orgStore';
 import { AGE_DEFAULT, calculateTargets } from '@/utils/bmrCalculator';
 import type { GenderType, GoalType } from '@/utils/bmrCalculator';
 
-type DietPreference = 'veg' | 'eggitarian' | 'non_veg';
-
 const genderOptions: Array<{ label: string; value: GenderType }> = [
   { label: 'Male', value: 'male' },
   { label: 'Female', value: 'female' },
   { label: 'Other', value: 'other' },
-];
-
-const dietPreferenceOptions: Array<{ label: string; value: DietPreference }> = [
-  { label: 'Vegetarian', value: 'veg' },
-  { label: 'Eggitarian', value: 'eggitarian' },
-  { label: 'Non-Vegetarian', value: 'non_veg' },
 ];
 
 const goalOptions: Array<{
@@ -55,9 +47,6 @@ function OnboardingPage() {
   const [age, setAge] = useState(profile?.age?.toString() ?? '');
   const [heightCm, setHeightCm] = useState(profile?.height_cm?.toString() ?? '');
   const [weightKg, setWeightKg] = useState(profile?.weight_kg?.toString() ?? '');
-  const [dietPreference, setDietPreference] = useState<DietPreference>(
-    profile?.diet_preference ?? 'veg',
-  );
   const [goal, setGoal] = useState<GoalType>(profile?.goal ?? 'maintain');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +93,6 @@ function OnboardingPage() {
             age: Number(age),
             height_cm: Number(heightCm),
             weight_kg: Number(weightKg),
-            diet_preference: dietPreference,
             goal,
             target_calories: targets.targetCalories,
             target_protein_g: targets.targetProteinG,
@@ -113,7 +101,6 @@ function OnboardingPage() {
             onboarding_status: 'completed' as const,
           }
         : {
-            diet_preference: dietPreference,
             onboarding_status: 'completed' as const,
           };
 
@@ -244,12 +231,12 @@ function OnboardingPage() {
               ) : (
               <div>
                 <h2 className="text-xl font-semibold">
-                  {hasPersonalized ? 'Profile & Goals' : 'Diet Preference'}
+                  {hasPersonalized ? 'Profile & Goals' : 'Profile Setup'}
                 </h2>
                 <p className="mt-2 text-sm text-[#555555]">
                   {hasPersonalized
                     ? 'Set your starting targets. You can update these later.'
-                    : 'Choose the menu preference that best fits you.'}
+                    : 'You can update personalized nutrition details later if your plan includes them.'}
                 </p>
               </div>
               )}
@@ -325,28 +312,6 @@ function OnboardingPage() {
                   Personalized nutrition tracking is available as a premium feature.
                 </div>
               )}
-
-              {!isFeatureFlagLoading ? (
-              <div>
-                <span className="text-sm font-medium text-[#1A1A1A]">Diet Preference</span>
-                <div className="mt-2 grid gap-3 md:grid-cols-3">
-                  {dietPreferenceOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      className={`rounded-md border px-3 py-2 text-sm font-medium transition ${
-                        dietPreference === option.value
-                          ? 'border-[#4CAF6A] bg-[#4CAF6A] text-[#1A1A1A]'
-                          : 'border-[#E8EDE8] bg-white text-[#555555] hover:border-[#D0D9D0]'
-                      }`}
-                      onClick={() => setDietPreference(option.value)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              ) : null}
 
               {hasPersonalized ? (
                 <div>

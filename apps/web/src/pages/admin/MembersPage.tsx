@@ -139,7 +139,7 @@ export default function MembersPage() {
               </tr>
             ) : (
               members.map(({ member, profile }) => {
-                const name = profile?.full_name ?? 'Unknown';
+                const name = profile?.full_name ?? 'No name set';
                 const isAdmin = member.role === 'admin';
                 return (
                   <tr key={member.id} className="bg-white/40 hover:bg-[#F7F9F6]">

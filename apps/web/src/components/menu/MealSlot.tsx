@@ -8,10 +8,12 @@ type MealLogCustomItem = Tables<'meal_log_custom_items'>;
 
 interface MealSlotProps {
   slot: { id: string; mealTypeName: string; items: MenuItem[] };
-  confirmedItemIds: Set<string>;
+  confirmedItemCounts: Map<string, number>;
   loadingItemIds: Set<string>;
-  onItemToggle: (menuItemId: string) => void;
+  onItemLog: (menuItemId: string) => void;
+  onRemoveLastServing: (menuItemId: string) => void;
   onAddCustom: () => void;
+  canLog?: boolean;
   customItems?: MealLogCustomItem[];
   onRemoveCustom?: (id: string) => void;
   emphasizeMacros?: boolean;
@@ -19,10 +21,12 @@ interface MealSlotProps {
 
 export default function MealSlot({
   slot,
-  confirmedItemIds,
+  confirmedItemCounts,
   loadingItemIds,
-  onItemToggle,
+  onItemLog,
+  onRemoveLastServing,
   onAddCustom,
+  canLog = true,
   customItems = [],
   onRemoveCustom,
   emphasizeMacros = false,
@@ -32,8 +36,7 @@ export default function MealSlot({
   // Logged calories in this slot: confirmed menu items + all custom items.
   const loggedCalories =
     slot.items
-      .filter((item) => confirmedItemIds.has(item.id))
-      .reduce((sum, item) => sum + item.calories, 0) +
+      .reduce((sum, item) => sum + item.calories * (confirmedItemCounts.get(item.id) ?? 0), 0) +
     customItems.reduce((sum, c) => sum + (c.calories ?? 0), 0);
 
   const itemCount = slot.items.length + customItems.length;
@@ -64,10 +67,12 @@ export default function MealSlot({
             <FoodItem
               key={item.id}
               item={item}
-              isConfirmed={confirmedItemIds.has(item.id)}
+              count={confirmedItemCounts.get(item.id) ?? 0}
               isLoading={loadingItemIds.has(item.id)}
               emphasizeMacros={emphasizeMacros}
-              onToggle={() => onItemToggle(item.id)}
+              canLog={canLog}
+              onLog={() => onItemLog(item.id)}
+              onRemoveLastServing={() => onRemoveLastServing(item.id)}
             />
           ))}
 
@@ -91,6 +96,7 @@ export default function MealSlot({
                 <button
                   type="button"
                   onClick={() => onRemoveCustom(c.id)}
+                  disabled={!canLog}
                   aria-label="Remove custom item"
                   className="shrink-0 rounded-md px-1.5 py-1 text-[#7A857A] hover:bg-[#EAF4EC] hover:text-red-400"
                 >
@@ -103,6 +109,7 @@ export default function MealSlot({
           <button
             type="button"
             onClick={onAddCustom}
+            disabled={!canLog}
             className="w-full rounded-lg border border-dashed border-[#D0D9D0] px-3 py-2.5 text-sm font-medium text-[#555555] transition hover:border-[#4CAF6A] hover:text-[#3A7D52]"
           >
             + Add My Own Item

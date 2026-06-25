@@ -96,11 +96,6 @@ export function getWeekStartDate(date: Date): Date {
   const dayOfWeek = d.getDay(); // 0 = Sunday … 6 = Saturday
   const daysSinceMonday = (dayOfWeek + 6) % 7; // Mon→0 … Sun→6
   d.setDate(d.getDate() - daysSinceMonday);
-  console.log('[menuService] getWeekStartDate', {
-    inputDate: date,
-    returnedMondayDate: d,
-    returnedMondayDateString: toDateString(d),
-  });
   return d;
 }
 
@@ -189,13 +184,6 @@ export async function getMenuForWeek(
     .eq('organization_id', orgId)
     .eq('week_start_date', weekStartStr)
     .maybeSingle();
-  console.log('[menuService] menus SELECT raw result', {
-    orgId,
-    weekStart,
-    weekStartStr,
-    data,
-    error,
-  });
   check(error, 'getMenuForWeek');
   if (!data) return null;
 
@@ -207,29 +195,20 @@ export async function getMenuForWeek(
 /* ------------------------------------------------------------------ */
 
 export async function getMenuForToday(orgId: string): Promise<DailyView | null> {
-  const today = new Date();
-  const weekStart = getWeekStartDate(today);
-  const weekStartStr = toDateString(weekStart);
+  return getMenuForDate(orgId, new Date());
+}
 
-  console.log('[menuService] getMenuForToday week lookup', {
-    orgId,
-    today,
-    weekStart,
-    weekStartStr,
-  });
+export async function getMenuForDate(orgId: string, date: Date): Promise<DailyView | null> {
+  const selectedDate = new Date(date);
+  selectedDate.setHours(0, 0, 0, 0);
+  const weekStart = getWeekStartDate(selectedDate);
 
   const menu = await getMenuForWeek(orgId, weekStart);
   if (!menu) return null;
 
-  const todayStr = toDateString(today);
-  const todayDayOfWeek = DAY_KEYS[(today.getDay() + 6) % 7];
-  const day = menu.days.find((d) => d.date === todayStr);
-  console.log('[menuService] getMenuForToday day lookup', {
-    todayStr,
-    dayOfWeekUsed: todayDayOfWeek,
-    menuDays: menu.days,
-    foundDay: day ?? null,
-  });
+  const dateStr = toDateString(selectedDate);
+  const dayOfWeek = DAY_KEYS[(selectedDate.getDay() + 6) % 7];
+  const day = menu.days.find((d) => d.date === dateStr || d.day_of_week === dayOfWeek);
   if (!day) return null;
 
   return {

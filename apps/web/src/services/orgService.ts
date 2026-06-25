@@ -11,10 +11,6 @@ type OrganizationMembershipRow = {
   role: 'admin' | 'member';
   organizations: Organization;
 };
-type OrgMemberProfileRow = OrgMember & {
-  user_profiles: UserProfile;
-};
-
 const db = supabase as unknown as { from: (table: string) => any };
 
 type CreateOrganizationData = {
@@ -182,20 +178,40 @@ export async function getMyOrganizations(
 
 export async function getOrgMembers(
   orgId: string,
-): Promise<Array<{ member: OrgMember; profile: UserProfile }>> {
-  const { data, error } = await db
+): Promise<Array<{ member: OrgMember; profile: UserProfile | null }>> {
+  const { data: memberRows, error: memberError } = await db
     .from('org_members')
-    .select('*, user_profiles(*)')
+    .select('*')
     .eq('organization_id', orgId)
     .eq('is_active', true);
 
-  if (error) {
-    throw new Error(`Failed to load organization members: ${error.message}`);
+  if (memberError) {
+    throw new Error(`Failed to load organization members: ${memberError.message}`);
   }
 
-  return ((data ?? []) as OrgMemberProfileRow[]).map((row) => ({
-    member: row as OrgMember,
-    profile: row.user_profiles as UserProfile,
+  const members = (memberRows ?? []) as OrgMember[];
+  const userIds = Array.from(new Set(members.map((member) => member.user_id).filter(Boolean)));
+
+  if (userIds.length === 0) {
+    return members.map((member) => ({ member, profile: null }));
+  }
+
+  const { data: profileRows, error: profileError } = await db
+    .from('user_profiles')
+    .select('*')
+    .in('id', userIds);
+
+  if (profileError) {
+    throw new Error(`Failed to load member profiles: ${profileError.message}`);
+  }
+
+  const profilesById = new Map(
+    ((profileRows ?? []) as UserProfile[]).map((profile) => [profile.id, profile]),
+  );
+
+  return members.map((member) => ({
+    member,
+    profile: profilesById.get(member.user_id) ?? null,
   }));
 }
 
