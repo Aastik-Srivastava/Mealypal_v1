@@ -37,8 +37,10 @@ const MenuBuilderPage = lazy(() => import('@/pages/admin/Menubuilderpage'));
 const MealTypeConfigPage = lazy(() => import('@/pages/admin/MealTypeConfigPage'));
 const MembersPage = lazy(() => import('@/pages/admin/MembersPage'));
 const AnalyticsPage = lazy(() => import('@/pages/admin/AnalyticsPage'));
+const MessAnalyticsPage = lazy(() => import('@/pages/admin/MessAnalyticsPage'));
 const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage'));
 
+const OverviewPage = lazy(() => import('@/pages/superadmin/OverviewPage'));
 const GlobalFoodsPage = lazy(() => import('@/pages/superadmin/GlobalFoodsPage'));
 const FoodAliasesPage = lazy(() => import('@/pages/superadmin/FoodAliasesPage'));
 const OrganizationsPage = lazy(() => import('@/pages/superadmin/OrganizationsPage'));
@@ -93,7 +95,7 @@ function RoleHome() {
   const isOrgLoading = useOrgStore((s) => s.isLoading);
 
   if (isOrgLoading) return <FullPageSpinner />;
-  if (isSuper) return <Navigate to="/superadmin/foods" replace />;
+  if (isSuper) return <Navigate to="/superadmin/overview" replace />;
   if (role === 'admin') return <Navigate to="/admin" replace />;
   if (role === 'member') return <Navigate to="/member/today" replace />;
   return <Navigate to="/onboarding" replace />;
@@ -182,11 +184,14 @@ function App() {
               <Route path="/admin/meal-types" element={<MealTypeConfigPage />} />
               <Route path="/admin/members" element={<MembersPage />} />
               <Route path="/admin/analytics" element={<AnalyticsPage />} />
+              <Route path="/admin/mess-analytics" element={<MessAnalyticsPage />} />
               <Route path="/admin/audit-log" element={<AuditLogPage />} />
             </Route>
 
             {/* Super admin */}
             <Route element={<RoleGate allow="superadmin" />}>
+              <Route path="/superadmin" element={<Navigate to="/superadmin/overview" replace />} />
+              <Route path="/superadmin/overview" element={<OverviewPage />} />
               <Route path="/superadmin/foods" element={<GlobalFoodsPage />} />
               <Route path="/superadmin/aliases" element={<FoodAliasesPage />} />
               <Route path="/superadmin/organizations" element={<OrganizationsPage />} />

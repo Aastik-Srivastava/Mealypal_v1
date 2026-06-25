@@ -120,7 +120,7 @@ export default function MealTypeConfigPage() {
       <div className="space-y-2">
         {isLoading ? (
           [0, 1, 2].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-lg bg-white" />
+            <div key={i} className="h-12 skeleton-shimmer rounded-lg" />
           ))
         ) : mealTypes.length === 0 ? (
           <p className="rounded-lg border border-[#E8EDE8] bg-white px-3 py-6 text-center text-sm text-[#555555]">

@@ -236,7 +236,7 @@ function SkeletonRows() {
         <tr key={i} aria-hidden="true" className="bg-white/40">
           {[0, 1, 2, 3, 4, 5].map((j) => (
             <td key={j} className="px-3 py-3">
-              <div className="h-4 animate-pulse rounded bg-white" />
+              <div className="h-4 skeleton-shimmer rounded" />
             </td>
           ))}
         </tr>

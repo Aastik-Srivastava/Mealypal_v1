@@ -21,4 +21,58 @@
   ::selection {
     @apply bg-[#EAF4EC] text-[#1C3A2A];
   }
+
+  *:focus-visible {
+    outline: 2px dashed #4caf6a;
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #9bc9a6 transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #9bc9a6;
+    border-radius: 999px;
+  }
+}
+
+@layer utilities {
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, #eef4ef 0%, #f8fbf8 48%, #eef4ef 100%);
+    background-size: 200% 100%;
+    animation: mealypal-shimmer 1.5s ease-in-out infinite;
+  }
+
+  @keyframes mealypal-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

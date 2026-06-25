@@ -8,6 +8,7 @@ import { useGoals } from '@/hooks/useGoals';
 import MealSlot from '@/components/menu/MealSlot';
 import CustomFoodForm from '@/components/menu/CustomFoodForm';
 import MacroRing from '@/components/charts/Macroring';
+import Skeleton from '@/components/ui/Skeleton';
 import ProteinSuggestionCard from '@/components/member/ProteinSuggestionCard';
 import useAuthStore from '@/stores/authStore';
 
@@ -125,7 +126,7 @@ export default function TodayMenuPage() {
       {goalsLoading ? (
         <div className="mb-8 grid grid-cols-4 gap-2" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-white" />
+            <Skeleton key={i} className="h-24 rounded-xl" />
           ))}
         </div>
       ) : tier !== 'basic' && targets ? (
@@ -211,10 +212,10 @@ function SkeletonSlots() {
     <div className="space-y-3" aria-hidden="true">
       {[0, 1, 2].map((i) => (
         <div key={i} className="rounded-xl border border-[#E8EDE8] bg-white p-4">
-          <div className="mb-3 h-4 w-28 animate-pulse rounded bg-[#EAF4EC]" />
+          <Skeleton className="mb-3 h-4 w-28" />
           <div className="space-y-2">
-            <div className="h-11 animate-pulse rounded-lg bg-white" />
-            <div className="h-11 animate-pulse rounded-lg bg-white" />
+            <Skeleton className="h-11 rounded-lg" />
+            <Skeleton className="h-11 rounded-lg" />
           </div>
         </div>
       ))}

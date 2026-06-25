@@ -139,7 +139,7 @@ function SkeletonRows({ cols }: { cols: number }) {
         <tr key={i} aria-hidden="true" className="bg-white/40">
           {Array.from({ length: cols }).map((_, j) => (
             <td key={j} className="px-3 py-3">
-              <div className="h-4 animate-pulse rounded bg-white" />
+              <div className="h-4 skeleton-shimmer rounded" />
             </td>
           ))}
         </tr>

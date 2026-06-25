@@ -9,6 +9,8 @@ import { getOrgAuditLog } from '@/services/auditService';
 import type { AuditLogEntry } from '@/services/auditService';
 import { getMenuForWeek, getWeekStartDate } from '@/services/menuService';
 import type { NestedMenu } from '@/types/menu';
+import useCountUp from '@/hooks/useCountUp';
+import Skeleton from '@/components/ui/Skeleton';
 
 function countDaysSetUp(menu: NestedMenu | null): number {
   if (!menu) return 0;
@@ -76,12 +78,13 @@ export default function DashboardPage() {
 
       {/* Metric summary */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MiniCard label="Members" value={metrics ? metrics.totalMembers.toLocaleString() : '—'} loading={isLoading && !metrics} />
-        <MiniCard label="Active (7d)" value={metrics ? metrics.activeMembers.toLocaleString() : '—'} loading={isLoading && !metrics} />
-        <MiniCard label="Meals today" value={metrics ? metrics.mealsToday.toLocaleString() : '—'} loading={isLoading && !metrics} />
+        <MiniCard label="Members" value={metrics?.totalMembers} loading={isLoading && !metrics} />
+        <MiniCard label="Active (7d)" value={metrics?.activeMembers} loading={isLoading && !metrics} />
+        <MiniCard label="Meals today" value={metrics?.mealsToday} loading={isLoading && !metrics} />
         <MiniCard
           label="Avg protein"
-          value={metrics ? `${metrics.avgProteinPct}%` : '—'}
+          value={metrics?.avgProteinPct}
+          suffix="%"
           valueClassName={metrics ? proteinColor(metrics.avgProteinPct) : undefined}
           loading={isLoading && !metrics}
         />
@@ -93,7 +96,7 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-sm font-semibold text-[#555555]">This Week&rsquo;s Menu</h2>
             <p className="mt-1 text-2xl font-semibold">
-              {daysSetUp ?? '—'}
+              <CountUpNumber value={daysSetUp} />
               <span className="text-base font-normal text-[#7A857A]"> / 7 days set up</span>
             </p>
           </div>
@@ -127,7 +130,7 @@ export default function DashboardPage() {
           {isLoading && recent.length === 0 ? (
             <div className="space-y-2 p-3" aria-hidden="true">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-8 animate-pulse rounded bg-white" />
+                <Skeleton key={i} className="h-8 w-full" />
               ))}
             </div>
           ) : recent.length === 0 ? (
@@ -154,24 +157,35 @@ export default function DashboardPage() {
 function MiniCard({
   label,
   value,
+  suffix = '',
   valueClassName,
   loading,
 }: {
   label: string;
-  value: string;
+  value?: number | null;
+  suffix?: string;
   valueClassName?: string;
   loading?: boolean;
 }) {
+  const count = useCountUp(value);
+
   return (
     <div className="rounded-xl border border-[#E8EDE8] bg-white p-3">
       <p className="text-[11px] uppercase tracking-wide text-[#7A857A]">{label}</p>
       {loading ? (
-        <div className="mt-1.5 h-6 w-12 animate-pulse rounded bg-white" />
+        <Skeleton className="mt-1.5 h-6 w-14" />
       ) : (
-        <p className={`mt-1 text-xl font-semibold leading-none ${valueClassName ?? 'text-[#1A1A1A]'}`}>{value}</p>
+        <p className={`mt-1 text-xl font-semibold leading-none ${valueClassName ?? 'text-[#1A1A1A]'}`}>
+          {value == null ? '—' : `${count.toLocaleString()}${suffix}`}
+        </p>
       )}
     </div>
   );
+}
+
+function CountUpNumber({ value }: { value: number | null | undefined }) {
+  const count = useCountUp(value);
+  return <>{value == null ? '—' : count.toLocaleString()}</>;
 }
 
 function QuickAction({ label, onClick }: { label: string; onClick: () => void }) {

@@ -4,5 +4,5 @@ interface SkeletonProps {
 }
 
 export default function Skeleton({ className = '' }: SkeletonProps) {
-  return <div aria-hidden="true" className={`animate-pulse rounded bg-[#EAF4EC] ${className}`} />;
+  return <div aria-hidden="true" className={`skeleton-shimmer rounded ${className}`} />;
 }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import useAuthStore from '@/stores/authStore';
 import { useOrgStore } from '@/stores/orgStore';
 import OrgSwitcher from '@/components/layout/OrgSwitcher';
+import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 
 interface SidebarProps {
   /** Called after a nav item is tapped (used to close the mobile drawer). */
@@ -10,6 +11,7 @@ interface SidebarProps {
 }
 
 type NavItem = { to: string; label: string };
+type AdminNavItem = NavItem & { requiresFlag?: string };
 
 const MEMBER_NAV: NavItem[] = [
   { to: '/member/today', label: "Today's Menu" },
@@ -17,13 +19,21 @@ const MEMBER_NAV: NavItem[] = [
   { to: '/member/goals', label: 'Goals' },
 ];
 
-const ADMIN_NAV: NavItem[] = [
+const ADMIN_NAV: AdminNavItem[] = [
   { to: '/admin', label: 'Dashboard' },
   { to: '/admin/menu', label: 'Menu Builder' },
   { to: '/admin/meal-types', label: 'Meal Types' },
   { to: '/admin/members', label: 'Members' },
   { to: '/admin/analytics', label: 'Analytics' },
+  { to: '/admin/mess-analytics', label: 'Mess Analytics', requiresFlag: 'org.analytics_dashboard' },
   { to: '/admin/audit-log', label: 'Audit Log' },
+];
+
+const SUPERADMIN_NAV: NavItem[] = [
+  { to: '/superadmin/overview', label: 'Overview' },
+  { to: '/superadmin/foods', label: 'Global Foods' },
+  { to: '/superadmin/aliases', label: 'Food Aliases' },
+  { to: '/superadmin/organizations', label: 'Organizations' },
 ];
 
 export default function Sidebar({ onNavigate }: SidebarProps) {
@@ -33,8 +43,9 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
   const profile = useAuthStore((s) => s.profile);
   const role = useOrgStore((s) => s.activeRole);
   const isSuper = useAuthStore((s) => s.isSuperAdmin);
+  const { enabled: hasAnalytics } = useFeatureFlag('org.analytics_dashboard');
 
-  const nav = role === 'admin' ? ADMIN_NAV : MEMBER_NAV;
+  const nav: AdminNavItem[] = role === 'admin' ? ADMIN_NAV : MEMBER_NAV;
   const roleLabel = isSuper ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Member';
 
   function isActive(to: string): boolean {
@@ -68,6 +79,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       <nav className="mt-4 flex-1 space-y-1 overflow-y-auto px-3">
         {nav.map((item) => {
           const active = isActive(item.to);
+          const locked = item.requiresFlag === 'org.analytics_dashboard' && !hasAnalytics;
           return (
             <Link
               key={item.to}
@@ -76,31 +88,49 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
               className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
                 active
                   ? 'bg-[#EAF4EC] font-semibold text-[#1C3A2A]'
+                  : locked
+                    ? 'text-[#9AA39A] hover:bg-[#F7F9F6]'
                   : 'text-[#555555] hover:bg-[#F7F9F6] hover:text-[#3A7D52]'
               }`}
+              title={locked ? 'Contact us to upgrade' : undefined}
             >
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-[#4CAF6A]' : 'bg-transparent'}`}
               />
               {item.label}
+              {locked && <LockIcon />}
             </Link>
           );
         })}
       </nav>
 
       {isSuper ? (
-        <div className="px-3 pb-3">
-          <Link
-            to="/superadmin/foods"
-            onClick={onNavigate}
-            className={`block rounded-md px-3 py-1.5 text-xs font-medium transition ${
-              location.pathname.startsWith('/superadmin')
-                ? 'bg-amber-100 text-amber-700'
-                : 'text-[#555555] hover:bg-[#F7F9F6] hover:text-amber-700'
-            }`}
-          >
+        <div className="border-t border-[#E8EDE8] px-3 py-3">
+          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-[#7A857A]">
             Super Admin
-          </Link>
+          </p>
+          <div className="space-y-1">
+            {SUPERADMIN_NAV.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={onNavigate}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
+                    active
+                      ? 'bg-amber-100 font-semibold text-amber-700'
+                      : 'text-[#555555] hover:bg-[#F7F9F6] hover:text-amber-700'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-amber-500' : 'bg-transparent'}`}
+                  />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
         </div>
       ) : null}
 
@@ -119,5 +149,14 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
         </button>
       </div>
     </aside>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg className="ml-auto h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
   );
 }

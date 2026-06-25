@@ -6,6 +6,8 @@ import { useGoals } from '@/hooks/useGoals';
 import { getWeeklyHistory } from '@/services/mealLogService';
 import type { DailyTotals } from '@/services/mealLogService';
 import WeeklyProgressChart from '@/components/charts/WeeklyProgressChart';
+import useCountUp from '@/hooks/useCountUp';
+import SkeletonBlock from '@/components/ui/Skeleton';
 
 function isLogged(d: DailyTotals): boolean {
   return d.calories > 0 || d.protein > 0;
@@ -187,10 +189,15 @@ function StatCard({
   value: string | number;
   sub: string;
 }) {
+  const numericValue = typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const count = useCountUp(numericValue);
+
   return (
     <div className="rounded-xl border border-[#E8EDE8] bg-white p-3">
       <p className="text-[11px] uppercase tracking-wide text-[#7A857A]">{label}</p>
-      <p className="mt-1 text-2xl font-semibold leading-none text-[#1A1A1A]">{value}</p>
+      <p className="mt-1 text-2xl font-semibold leading-none text-[#1A1A1A]">
+        {numericValue == null ? value : count.toLocaleString()}
+      </p>
       <p className="mt-1 text-[11px] text-[#555555]">{sub}</p>
     </div>
   );
@@ -212,13 +219,14 @@ function MetricRow({
   const hasTarget = target != null && target > 0;
   const pct = hasTarget ? Math.min((value / target) * 100, 100) : 0;
   const over = hasTarget && value > target;
+  const count = useCountUp(value);
 
   return (
     <div className="mb-1.5 last:mb-0">
       <div className="mb-0.5 flex justify-between text-[11px] text-[#555555]">
         <span>{name}</span>
         <span className={over ? 'text-amber-400' : ''}>
-          {value}
+          {count.toLocaleString()}
           {hasTarget ? ` / ${target}` : ''} {unit}
         </span>
       </div>
@@ -243,13 +251,13 @@ function Skeleton() {
     <div className="space-y-6" aria-hidden="true">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-xl bg-white" />
+          <SkeletonBlock key={i} className="h-20 rounded-xl" />
         ))}
       </div>
-      <div className="h-56 animate-pulse rounded-xl bg-white" />
+      <SkeletonBlock className="h-56 rounded-xl" />
       <div className="space-y-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-lg bg-white" />
+          <SkeletonBlock key={i} className="h-20 rounded-lg" />
         ))}
       </div>
     </div>

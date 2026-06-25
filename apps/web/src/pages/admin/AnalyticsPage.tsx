@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOrgStore } from '@/stores/orgStore';
 import { getAllMetrics } from '@/services/analyticsService';
 import type { OrgMetrics } from '@/services/analyticsService';
+import useCountUp from '@/hooks/useCountUp';
+import Skeleton from '@/components/ui/Skeleton';
 
 export default function AnalyticsPage() {
   const orgId = useOrgStore((s) => s.activeOrg?.id);
@@ -79,23 +81,24 @@ export default function AnalyticsPage() {
             <MetricCard
               icon={<PeopleIcon />}
               label="Total Members"
-              value={metrics.totalMembers.toLocaleString()}
+              value={metrics.totalMembers}
             />
             <MetricCard
               icon={<ActivityIcon />}
               label="Active Members (7d)"
-              value={metrics.activeMembers.toLocaleString()}
+              value={metrics.activeMembers}
               subtitle="logged in last 7 days"
             />
             <MetricCard
               icon={<MealIcon />}
               label="Meals Logged Today"
-              value={metrics.mealsToday.toLocaleString()}
+              value={metrics.mealsToday}
             />
             <MetricCard
               icon={<TargetIcon />}
               label="Avg Protein Goal"
-              value={`${metrics.avgProteinPct}%`}
+              value={metrics.avgProteinPct}
+              suffix="%"
               valueClassName={proteinColor(metrics.avgProteinPct)}
             />
           </>
@@ -115,22 +118,29 @@ function MetricCard({
   icon,
   label,
   value,
+  suffix = '',
   subtitle,
   valueClassName,
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
+  value: number;
+  suffix?: string;
   subtitle?: string;
   valueClassName?: string;
 }) {
+  const count = useCountUp(value);
+
   return (
     <div className="rounded-xl border border-[#E8EDE8] bg-white p-4">
       <div className="mb-3 flex items-center gap-2 text-[#555555]">
         <span className="text-[#7A857A]">{icon}</span>
         <span className="text-sm font-medium">{label}</span>
       </div>
-      <p className={`text-3xl font-bold leading-none ${valueClassName ?? 'text-[#1A1A1A]'}`}>{value}</p>
+      <p className={`text-3xl font-bold leading-none ${valueClassName ?? 'text-[#1A1A1A]'}`}>
+        {count.toLocaleString()}
+        {suffix}
+      </p>
       {subtitle && <p className="mt-1.5 text-xs text-[#7A857A]">{subtitle}</p>}
     </div>
   );
@@ -139,8 +149,8 @@ function MetricCard({
 function SkeletonCard() {
   return (
     <div className="rounded-xl border border-[#E8EDE8] bg-white p-4" aria-hidden="true">
-      <div className="mb-3 h-4 w-32 animate-pulse rounded bg-[#EAF4EC]" />
-      <div className="h-8 w-20 animate-pulse rounded bg-white" />
+      <Skeleton className="mb-3 h-4 w-32" />
+      <Skeleton className="h-8 w-20" />
     </div>
   );
 }
