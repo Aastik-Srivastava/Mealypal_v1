@@ -210,6 +210,7 @@ function OnboardingPage() {
                 {showJoinForm ? (
                   <div className="mt-5">
                     <JoinOrgForm
+                      showDemoHint
                       onSuccess={() => {
                         setShowJoinForm(false);
                         setStep(2);

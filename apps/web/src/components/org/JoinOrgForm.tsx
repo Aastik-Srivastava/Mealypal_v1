@@ -7,9 +7,10 @@ import { useOrgStore } from '@/stores/orgStore';
 
 type JoinOrgFormProps = {
   onSuccess?: () => void;
+  showDemoHint?: boolean;
 };
 
-function JoinOrgForm({ onSuccess }: JoinOrgFormProps) {
+function JoinOrgForm({ onSuccess, showDemoHint = false }: JoinOrgFormProps) {
   const user = useAuthStore((state) => state.user);
   const fetchMyOrgs = useOrgStore((state) => state.fetchMyOrgs);
   const [joinCode, setJoinCode] = useState('');
@@ -51,6 +52,33 @@ function JoinOrgForm({ onSuccess }: JoinOrgFormProps) {
       className="rounded-lg border border-[#E8EDE8] bg-white p-5 text-[#1A1A1A] shadow-lg"
       onSubmit={handleSubmit}
     >
+      {showDemoHint ? (
+        <div className="mb-4 rounded-md border border-slate-700 bg-slate-800/50 p-4 text-slate-200">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold">🎯 Try the Demo</p>
+              <p className="mt-2 text-sm">
+                Join code:{' '}
+                <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-green-400">
+                  DEMO2025
+                </span>
+              </p>
+              <p className="mt-2 text-sm leading-5 text-slate-300">
+                See a live demo of a fully set up hostel mess — complete menu, nutrition tracking,
+                and analytics.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="shrink-0 rounded-md border border-slate-600 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:border-[#4CAF6A] hover:text-[#4CAF6A]"
+              onClick={() => setJoinCode('DEMO2025')}
+            >
+              Use this code
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <label className="block">
         <span className="text-sm font-medium text-[#1A1A1A]">Enter Join Code</span>
         <input
