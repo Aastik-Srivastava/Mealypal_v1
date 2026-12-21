@@ -10,6 +10,7 @@ import CustomFoodForm from '@/components/menu/CustomFoodForm';
 import MacroRing from '@/components/charts/Macroring';
 import Skeleton from '@/components/ui/Skeleton';
 import ProteinSuggestionCard from '@/components/member/ProteinSuggestionCard';
+import CoachChat from '@/components/member/CoachChat';
 import useAuthStore from '@/stores/authStore';
 
 function formatDisplayDate(date: Date): string {
@@ -33,6 +34,7 @@ function addDays(date: Date, days: number): Date {
 export default function TodayMenuPage() {
   const orgId = useOrgStore((s) => s.activeOrg?.id);
   const orgName = useOrgStore((s) => s.activeOrg?.name);
+  const userId = useAuthStore((s) => s.user?.id);
   const dietPreference = useAuthStore((s) => s.profile?.diet_preference ?? null);
 
   const todaySlots = useMenuStore((s) => s.todaySlots);
@@ -171,6 +173,10 @@ export default function TodayMenuPage() {
           </Link>
         </div>
       ) : null}
+
+      {userId && orgId && (
+        <CoachChat key={`${userId}-${orgId}`} userId={userId} orgId={orgId} />
+      )}
 
       {/* ---- Middle: org header + slots ---- */}
       <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-[#E8EDE8] bg-white p-2">

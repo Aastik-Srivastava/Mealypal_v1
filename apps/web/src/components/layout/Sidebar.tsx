@@ -23,6 +23,7 @@ const MEMBER_NAV: NavItem[] = [
 const ADMIN_NAV: AdminNavItem[] = [
   { to: '/admin', label: 'Dashboard' },
   { to: '/admin/menu', label: 'Menu Builder' },
+  { to: '/admin/smart-menu-upload', label: 'Smart Menu Upload' },
   { to: '/admin/meal-types', label: 'Meal Types' },
   { to: '/admin/members', label: 'Members' },
   { to: '/admin/analytics', label: 'Analytics' },

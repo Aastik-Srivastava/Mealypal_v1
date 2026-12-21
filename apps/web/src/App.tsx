@@ -35,6 +35,7 @@ const MemberHelpPage = lazy(() => import('@/pages/member/HelpPage'));
 
 const DashboardPage = lazy(() => import('@/pages/admin/DashboardPage'));
 const MenuBuilderPage = lazy(() => import('@/pages/admin/Menubuilderpage'));
+const SmartMenuUploadPage = lazy(() => import('@/pages/admin/SmartMenuUploadPage'));
 const MealTypeConfigPage = lazy(() => import('@/pages/admin/MealTypeConfigPage'));
 const MembersPage = lazy(() => import('@/pages/admin/MembersPage'));
 const AnalyticsPage = lazy(() => import('@/pages/admin/AnalyticsPage'));
@@ -184,6 +185,7 @@ function App() {
             <Route element={<RoleGate allow="admin" />}>
               <Route path="/admin" element={<DashboardPage />} />
               <Route path="/admin/menu" element={<MenuBuilderPage />} />
+              <Route path="/admin/smart-menu-upload" element={<SmartMenuUploadPage />} />
               <Route path="/admin/meal-types" element={<MealTypeConfigPage />} />
               <Route path="/admin/members" element={<MembersPage />} />
               <Route path="/admin/analytics" element={<AnalyticsPage />} />

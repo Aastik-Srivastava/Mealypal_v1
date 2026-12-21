@@ -13,9 +13,10 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.types import Command
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from supabase import create_client
 
+from coach.agent import run_coach
 from db import FoodDB
 from ingestion.graph import build_graph
 
@@ -46,6 +47,12 @@ class ApprovalRequest(BaseModel):
     items: list[dict[str, Any]]
 
 
+class CoachRequest(BaseModel):
+    user_id: str
+    org_id: str
+    message: str = Field(min_length=1)
+
+
 def _is_rate_limit_error(exc: Exception) -> bool:
     message = str(exc).lower()
     markers = ("429", "resource_exhausted", "resourceexhausted", "rate")
@@ -69,6 +76,28 @@ def _raise_api_error(exc: Exception) -> NoReturn:
 @app.get("/health")
 def health() -> dict[str, bool]:
     return {"ok": True}
+
+
+@app.post("/coach")
+def coach(request: CoachRequest) -> dict[str, str]:
+    if not request.message.strip():
+        raise HTTPException(status_code=422, detail="message must not be empty")
+    try:
+        reply = run_coach(
+            llm,
+            client,
+            request.user_id,
+            request.org_id,
+            request.message,
+            date.today().isoformat(),
+        )
+        return {"reply": reply}
+    except HTTPException as exc:
+        if _is_rate_limit_error(exc):
+            _raise_api_error(exc)
+        raise
+    except Exception as exc:
+        _raise_api_error(exc)
 
 
 # TODO: verify the Supabase JWT instead of trusting org_id/user_id from the client
