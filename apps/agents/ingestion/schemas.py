@@ -96,4 +96,5 @@ class IngestState(TypedDict, total=False):
     attempts: int
     approved: list[ProposalItem]
     saved: int
+    skipped: int
     error: str | None

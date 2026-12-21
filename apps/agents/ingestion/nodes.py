@@ -1,11 +1,36 @@
-"""Deterministic ingestion graph nodes."""
+"""Menu ingestion graph nodes."""
 
+import time
 from datetime import date, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, Protocol, TypeVar
+
+from langchain_core.messages import HumanMessage
+from langchain_core.messages.base import BaseMessage
+from langgraph.types import interrupt
+from pydantic import BaseModel
 
 from db import FoodDBProtocol
-from .schemas import IngestState, ProposalItem
+from .schemas import (
+    Choice,
+    Estimates,
+    Extraction,
+    IngestState,
+    ProposalItem,
+)
 from .validate import check_estimate
+
+
+OutputModel = TypeVar("OutputModel", bound=BaseModel)
+
+
+class StructuredRunnable(Protocol[OutputModel]):
+    def invoke(self, input: Any) -> OutputModel: ...
+
+
+class StructuredLLM(Protocol):
+    def with_structured_output(
+        self, schema: type[OutputModel]
+    ) -> StructuredRunnable[OutputModel]: ...
 
 
 _DAY_OFFSETS: dict[str, int] = {
@@ -25,15 +50,95 @@ def key_of(name: str) -> str:
 
 
 class IngestionNodes:
-    """Deterministic data operations used by the ingestion graph."""
+    """Data and language-model operations used by the ingestion graph."""
 
-    def __init__(self, llm: object, db: FoodDBProtocol) -> None:
+    def __init__(self, llm: StructuredLLM, db: FoodDBProtocol) -> None:
         self.llm = llm
         self.db = db
+
+    @staticmethod
+    def _is_retryable(exc: Exception) -> bool:
+        """Identify transient rate-limit errors across common provider SDKs."""
+        message = f"{type(exc).__name__} {exc}".lower()
+        if any(
+            marker in message
+            for marker in (
+                "429",
+                "rate limit",
+                "ratelimit",
+                "resourceexhausted",
+                "resource_exhausted",
+                "resource exhausted",
+                "too many requests",
+            )
+        ):
+            return True
+        response = getattr(exc, "response", None)
+        return (
+            getattr(exc, "status_code", None) == 429
+            or getattr(response, "status_code", None) == 429
+        )
+
+    @staticmethod
+    def _call(
+        structured_llm: StructuredRunnable[OutputModel],
+        messages: str | list[BaseMessage],
+    ) -> OutputModel:
+        """Invoke a structured model, retrying rate limits with backoff."""
+        for attempt in range(4):
+            try:
+                return structured_llm.invoke(messages)
+            except Exception as exc:
+                if attempt == 3 or not IngestionNodes._is_retryable(exc):
+                    raise
+                time.sleep(2**(attempt + 1))
+        raise RuntimeError("Structured LLM call exhausted retries")
 
     def load_meal_types(self, state: IngestState) -> dict[str, Any]:
         """Load configured meal types for the organization."""
         return {"meal_types": self.db.get_meal_types(state["org_id"])}
+
+    def extract(self, state: IngestState) -> dict[str, Any]:
+        """Extract one dish per row from menu text or an image."""
+        allowed_types = "\n".join(
+            f"- {meal_type['name']}" for meal_type in state["meal_types"]
+        )
+        prompt = (
+            "Extract every dish from this menu, with exactly one dish per row. "
+            "Use the meal type names EXACTLY as listed below. Normalize day "
+            "names to Monday through Sunday. Split combined dishes into "
+            "separate rows (for example, 'Dal & Rice' becomes two rows). "
+            "Ignore headings, prices, and notes. If the menu has no day, use "
+            "Monday.\n\n"
+            "Allowed meal types (use EXACTLY these names):\n"
+            f"{allowed_types}"
+        )
+        if state.get("image_b64"):
+            message = HumanMessage(
+                content=[
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": (
+                                f"data:{state['image_mime']};base64,"
+                                f"{state['image_b64']}"
+                            )
+                        },
+                    },
+                ]
+            )
+        else:
+            message = HumanMessage(
+                content=f"{prompt}\n\nMenu text:\n{state.get('text', '')}"
+            )
+
+        extraction = self._call(
+            self.llm.with_structured_output(Extraction), [message]
+        )
+        if not extraction.rows:
+            return {"error": "no dishes found"}
+        return {"rows": [row.model_dump() for row in extraction.rows]}
 
     def match(self, state: IngestState) -> dict[str, Any]:
         """Resolve exact and alias matches and collect contains candidates."""
@@ -68,6 +173,77 @@ class IngestionNodes:
             "candidates": candidates,
         }
 
+    def resolve(self, state: IngestState) -> dict[str, Any]:
+        """Ask the model to select exact dish matches from candidate lists."""
+        resolved = dict(state.get("resolved", {}))
+        names = state.get("names", {})
+
+        for key, candidates in state.get("candidates", {}).items():
+            if not candidates:
+                continue
+            choices = "\n".join(
+                f"{index}: {candidate['name']}"
+                for index, candidate in enumerate(candidates)
+            )
+            prompt = (
+                "Select a candidate only if it is the SAME dish as the menu "
+                "text, not merely similar. For example, 'Rice' is not 'Rice "
+                "Kheer'. Return a zero-based candidate index, or null if no "
+                "candidate is the same dish.\n\n"
+                f"Menu text: {names.get(key, key)}\n"
+                f"Candidates:\n{choices}"
+            )
+            choice = self._call(
+                self.llm.with_structured_output(Choice),
+                [HumanMessage(content=prompt)],
+            )
+            if choice.index is not None and 0 <= choice.index < len(candidates):
+                resolved[key] = candidates[choice.index]
+
+        return {"resolved": resolved, "candidates": {}}
+
+    def estimate(self, state: IngestState) -> dict[str, Any]:
+        """Estimate macros for unmatched dishes in one structured call."""
+        resolved = state.get("resolved", {})
+        estimates = state.get("estimates", {})
+        issues = state.get("issues", {})
+        names = state.get("names", {})
+        foods = [
+            (key, name)
+            for key, name in names.items()
+            if key not in resolved and (key not in estimates or key in issues)
+        ]
+        if not foods:
+            return {}
+
+        food_prompts = []
+        for key, name in foods:
+            entry = f"- {name}"
+            if key in issues:
+                entry += f"\n  Previous validation issue: {issues[key]}"
+            food_prompts.append(entry)
+        prompt = (
+            "Estimate typical single-serving macros for each Indian mess "
+            "dish. Return one estimate per dish, preserving each food name "
+            "exactly. Include calories, protein, carbs, fats, serving_label, "
+            "diet_type (veg, egg, or non_veg), and confidence from 0 to 1.\n\n"
+            "Dishes:\n"
+            + "\n".join(food_prompts)
+        )
+        result = self._call(
+            self.llm.with_structured_output(Estimates),
+            [HumanMessage(content=prompt)],
+        )
+        merged_estimates = dict(estimates)
+        for estimate in result.estimates:
+            key = key_of(estimate.food)
+            if key in names:
+                merged_estimates[key] = estimate.model_dump()
+        return {
+            "estimates": merged_estimates,
+            "attempts": state.get("attempts", 0) + 1,
+        }
+
     def validate(self, state: IngestState) -> dict[str, Any]:
         """Validate all estimates and return only failing issues."""
         issues = {
@@ -82,6 +258,56 @@ class IngestionNodes:
         if state.get("issues") and state.get("attempts", 0) < 2:
             return "estimate"
         return "review"
+
+    def review(self, state: IngestState) -> dict[str, Any]:
+        """Pause for human approval without performing database side effects."""
+        resolved = state.get("resolved", {})
+        estimates = state.get("estimates", {})
+        issues = state.get("issues", {})
+        proposal: list[ProposalItem] = []
+
+        for row in state.get("rows", []):
+            key = key_of(row["food"])
+            if key in resolved:
+                food = resolved[key]
+                item: ProposalItem = {
+                    "day": row["day"],
+                    "meal_type": row["meal_type"],
+                    "food": row["food"],
+                    "calories": food["calories"],
+                    "protein": food["protein"],
+                    "carbs": food["carbs"],
+                    "fats": food["fats"],
+                    "serving_label": food["serving_label"],
+                    "diet_type": food["diet_type"],
+                    "source": food["source"],
+                    "food_id": food["id"],
+                    "confidence": 1.0,
+                    "issue": issues.get(key),
+                }
+            elif key in estimates:
+                estimate = estimates[key]
+                item = {
+                    "day": row["day"],
+                    "meal_type": row["meal_type"],
+                    "food": row["food"],
+                    "calories": estimate["calories"],
+                    "protein": estimate["protein"],
+                    "carbs": estimate["carbs"],
+                    "fats": estimate["fats"],
+                    "serving_label": estimate["serving_label"],
+                    "diet_type": estimate["diet_type"],
+                    "source": "estimated",
+                    "food_id": None,
+                    "confidence": estimate["confidence"],
+                    "issue": issues.get(key),
+                }
+            else:
+                raise ValueError(f"No match or estimate available for {row['food']!r}")
+            proposal.append(item)
+
+        resume = interrupt({"proposal": proposal})
+        return {"approved": resume["items"]}
 
     def save(self, state: IngestState) -> dict[str, int]:
         """Write approved items through the menu hierarchy and audit counts."""
