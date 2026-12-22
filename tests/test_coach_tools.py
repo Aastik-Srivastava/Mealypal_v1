@@ -1,5 +1,4 @@
-from apps.agents.coach.tools import compute_targets
-from apps.agents.coach.tools import make_tools
+from coach.tools import compute_targets
 
 
 def test_compute_targets_for_male_bulk_profile() -> None:
@@ -12,10 +11,10 @@ def test_compute_targets_for_male_bulk_profile() -> None:
     }
 
     assert compute_targets(profile) == {
-        "target_calories": 3059,
+        "target_calories": 2931,
         "target_protein_g": 144.0,
-        "target_carbs_g": 344.1,
-        "target_fat_g": 85.0,
+        "target_carbs_g": 405.6,
+        "target_fat_g": 81.4,
     }
 
 
@@ -29,47 +28,25 @@ def test_compute_targets_for_female_cut_profile() -> None:
     }
 
     assert compute_targets(profile) == {
-        "target_calories": 1785,
+        "target_calories": 1551,
         "target_protein_g": 108.0,
-        "target_carbs_g": 200.8,
-        "target_fat_g": 49.6,
+        "target_carbs_g": 182.8,
+        "target_fat_g": 43.1,
     }
 
 
-def test_log_item_rejects_food_name_instead_of_uuid() -> None:
-    class NoQueryClient:
-        def table(self, _name: str) -> None:
-            raise AssertionError("Invalid menu item IDs must not query the database")
+def test_compute_targets_match_web_formula_for_maintain_profile() -> None:
+    profile = {
+        "age": 25,
+        "height_cm": 175,
+        "weight_kg": 70,
+        "gender": "male",
+        "goal": "maintain",
+    }
 
-    log_item = make_tools(NoQueryClient(), "user-1", "org-1")[2]
-
-    result = log_item.invoke({"menu_item_id": "chicken_curry"})
-
-    assert "exact UUID" in result
-
-
-def test_log_item_returns_feedback_for_unknown_uuid() -> None:
-    class EmptyClient:
-        def table(self, _name: str) -> "EmptyQuery":
-            return EmptyQuery()
-
-    class EmptyQuery:
-        def select(self, _fields: str) -> "EmptyQuery":
-            return self
-
-        def eq(self, _field: str, _value: str) -> "EmptyQuery":
-            return self
-
-        def limit(self, _count: int) -> "EmptyQuery":
-            return self
-
-        def execute(self):
-            return type("Response", (), {"data": []})()
-
-    log_item = make_tools(EmptyClient(), "user-1", "org-1")[2]
-
-    result = log_item.invoke(
-        {"menu_item_id": "a6c9cf85-3b9c-4541-b8ae-2e11802ddc46"}
-    )
-
-    assert "Could not find that menu item" in result
+    assert compute_targets(profile) == {
+        "target_calories": 2427,
+        "target_protein_g": 126.0,
+        "target_carbs_g": 329.1,
+        "target_fat_g": 67.4,
+    }

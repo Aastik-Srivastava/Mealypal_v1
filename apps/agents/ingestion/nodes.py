@@ -1,6 +1,7 @@
 """Menu ingestion graph nodes."""
 
 import time
+import json
 from datetime import date, timedelta
 from typing import Any, Literal, Protocol, TypeVar
 
@@ -87,7 +88,21 @@ class IngestionNodes:
         """Invoke a structured model, retrying rate limits with backoff."""
         for attempt in range(4):
             try:
-                return structured_llm.invoke(messages)
+                started_at = time.perf_counter()
+                try:
+                    return structured_llm.invoke(messages)
+                finally:
+                    duration_ms = int((time.perf_counter() - started_at) * 1000)
+                    print(
+                        json.dumps(
+                            {
+                                "event": "llm_call",
+                                "duration_ms": duration_ms,
+                                "attempt": attempt + 1,
+                            }
+                        ),
+                        flush=True,
+                    )
             except Exception as exc:
                 if attempt == 3 or not IngestionNodes._is_retryable(exc):
                     raise
@@ -309,7 +324,7 @@ class IngestionNodes:
         resume = interrupt({"proposal": proposal})
         return {"approved": resume["items"]}
 
-    def save(self, state: IngestState) -> dict[str, int]:
+    def save(self, state: IngestState) -> dict[str, Any]:
         """Write approved items through the menu hierarchy and audit counts."""
         meal_types = state.get("meal_types", [])
         meal_type_ids = {
@@ -324,10 +339,34 @@ class IngestionNodes:
         week_start = date.fromisoformat(state["week_start"])
         saved = 0
         skipped = 0
+        skipped_items: list[dict[str, str]] = []
 
         for item in approved:
             source = item["source"]
             food_key = key_of(item["food"])
+            meal_type_name = item["meal_type"]
+            meal_type_id = meal_type_ids.get(meal_type_name.casefold())
+            if meal_type_id is None:
+                skipped += 1
+                skipped_items.append(
+                    {
+                        "food": item["food"],
+                        "reason": (
+                            f"meal type '{meal_type_name}' not found for this organization"
+                        ),
+                    }
+                )
+                continue
+
+            day_name = item["day"].strip().lower()
+            day_offset = _DAY_OFFSETS.get(day_name)
+            if day_offset is None:
+                skipped += 1
+                skipped_items.append(
+                    {"food": item["food"], "reason": "invalid day"}
+                )
+                continue
+
             if source == "estimated" and food_key not in estimated_food_ids:
                 estimated_food_ids[food_key] = self.db.insert_org_food(
                     state["org_id"],
@@ -343,13 +382,6 @@ class IngestionNodes:
                     },
                 )
 
-            meal_type_id = meal_type_ids.get(item["meal_type"].casefold())
-            if meal_type_id is None:
-                skipped += 1
-                continue
-
-            day_name = item["day"].lower()
-            day_offset = _DAY_OFFSETS[day_name]
             item_date = week_start + timedelta(days=day_offset)
             if menu_id is None:
                 menu_id = self.db.get_or_create_menu(
@@ -402,4 +434,4 @@ class IngestionNodes:
             "menus",
             counts,
         )
-        return counts
+        return {**counts, "skipped_items": skipped_items}

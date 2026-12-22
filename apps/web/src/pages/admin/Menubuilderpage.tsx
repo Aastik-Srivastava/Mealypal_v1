@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 
 import useAuthStore from '@/stores/authStore';
 import { useOrgStore } from '@/stores/orgStore';
-import useMenuStore from '@/stores/menuStore';
 import {
   addMenuItem,
   addMenuSlot,
   deleteMenuItem,
   ensureMenuDay,
+  getMenuForWeek,
   getOrCreateWeekMenu,
-  getWeekStartDate,
 } from '@/services/menuService';
+import { getLocalDateString, getWeekStartDate } from '@/utils/date';
 import {
   matchFood,
   type Food,
@@ -51,6 +53,13 @@ function formatWeekRange(weekStart: Date): string {
   return `Week of ${fmt(weekStart)} – ${fmt(end)} ${end.getFullYear()}`;
 }
 
+function dateFromQuery(value: string | null): Date | null {
+  if (!value) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  return Number.isNaN(date.getTime()) ? null : getWeekStartDate(date);
+}
+
 /** Inline pending "add food" session for a single meal slot. */
 type Pending = {
   mealTypeId: string;
@@ -84,19 +93,18 @@ type CsvProcessResult = {
 const csvSlotKey = (dayIndex: number, mealTypeId: string) => `${dayIndex}-${mealTypeId}`;
 
 export default function MenuBuilderPage() {
+  const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const activeOrg = useOrgStore((s) => s.activeOrg);
   const mealTypes = useOrgStore((s) => s.mealTypes);
-
-  const currentWeekMenu = useMenuStore((s) => s.currentWeekMenu);
-  const menuLoading = useMenuStore((s) => s.isLoading);
-  const menuError = useMenuStore((s) => s.error);
-  const fetchWeekMenu = useMenuStore((s) => s.fetchWeekMenu);
+  const queryClient = useQueryClient();
 
   const orgId = activeOrg?.id;
   const userId = user?.id;
 
-  const [weekStart, setWeekStart] = useState<Date>(() => getWeekStartDate(new Date()));
+  const [weekStart, setWeekStart] = useState<Date>(
+    () => dateFromQuery(searchParams.get('weekStart')) ?? getWeekStartDate(new Date()),
+  );
   const [activeDayIndex, setActiveDayIndex] = useState<number>(() => {
     const today = (new Date().getDay() + 6) % 7; // Mon=0 … Sun=6
     return today;
@@ -115,7 +123,28 @@ export default function MenuBuilderPage() {
   const [csvNeedsReview, setCsvNeedsReview] = useState<CsvNeedsReview[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ---- Data loading: ensure + fetch the week menu on load / org / week change ----
+  const weekStartKey = getLocalDateString(weekStart);
+  const menuQuery = useQuery({
+    queryKey: ['adminMenu', orgId, weekStartKey],
+    queryFn: () => {
+      if (!orgId) throw new Error('Organization is unavailable.');
+      return getMenuForWeek(orgId, weekStart);
+    },
+    enabled: Boolean(orgId),
+  });
+  const currentWeekMenu = menuQuery.data ?? null;
+  const menuLoading = menuQuery.isLoading && !menuQuery.data;
+  const menuError = menuQuery.error instanceof Error ? menuQuery.error.message : null;
+
+  const invalidateMenus = useCallback(async () => {
+    if (!orgId) return;
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['menu', orgId] }),
+      queryClient.invalidateQueries({ queryKey: ['adminMenu', orgId] }),
+    ]);
+  }, [orgId, queryClient]);
+
+  // Ensure the selected week exists before the editor can add days and slots.
   useEffect(() => {
     if (!orgId || !userId) return;
     let cancelled = false;
@@ -125,7 +154,7 @@ export default function MenuBuilderPage() {
       setLocalError(null);
       try {
         await getOrCreateWeekMenu(orgId, weekStart, userId);
-        if (!cancelled) await fetchWeekMenu(orgId, weekStart);
+        if (!cancelled) await invalidateMenus();
       } catch (e) {
         if (!cancelled) {
           setLocalError(e instanceof Error ? e.message : 'Failed to load the menu.');
@@ -138,11 +167,11 @@ export default function MenuBuilderPage() {
     return () => {
       cancelled = true;
     };
-  }, [orgId, userId, weekStart, fetchWeekMenu]);
+  }, [orgId, userId, weekStart, invalidateMenus]);
 
   const refresh = useCallback(async () => {
-    if (orgId) await fetchWeekMenu(orgId, weekStart);
-  }, [orgId, weekStart, fetchWeekMenu]);
+    await invalidateMenus();
+  }, [invalidateMenus]);
 
   // ---- Derived: the day node + per-meal-type slot lookups ----
   const dayNode = useMemo(
@@ -341,6 +370,7 @@ export default function MenuBuilderPage() {
     setCsvNeedsReview([]);
     const logEntries: Array<{ rowNumber: number; message: string }> = [];
     const needsReview: CsvNeedsReview[] = [];
+    let menuChanged = false;
     try {
       const preparedRows: CsvPreparedRow[] = [];
 
@@ -387,6 +417,7 @@ export default function MenuBuilderPage() {
 
       for (const [slotKey, { mealType, dayIndex }] of uniqueSlots) {
         const slotId = await ensureSlotId(mealType, dayIndex);
+        menuChanged = true;
         slotIdsByKey.set(slotKey, slotId);
       }
 
@@ -465,6 +496,7 @@ export default function MenuBuilderPage() {
           matchStatus: status,
           displayOrder,
         });
+        menuChanged = true;
 
         return {
           rowNumber: row.rowNumber,
@@ -494,9 +526,14 @@ export default function MenuBuilderPage() {
       }
 
       await refresh();
+      menuChanged = false;
       setCsvResult(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (e) {
+      if (menuChanged) {
+        await refresh();
+        menuChanged = false;
+      }
       logEntries.push({
         rowNumber: Number.MAX_SAFE_INTEGER,
         message: `Stopped: ${e instanceof Error ? e.message : 'processing failed'}`,

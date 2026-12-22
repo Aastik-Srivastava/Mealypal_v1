@@ -3,7 +3,6 @@ import { create } from 'zustand';
 import { getMyOrganizations } from '@/services/orgService';
 import { supabase } from '@/services/supabase';
 import { useFeatureFlagStore } from '@/stores/featureFlagStore';
-import useMenuStore from '@/stores/menuStore';
 import type { Tables } from '@/types/database';
 
 type Organization = Tables<'organizations'>;
@@ -101,7 +100,6 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
   },
 
   clearOrgs: () => {
-    useMenuStore.getState().clearMenu();
     useFeatureFlagStore.getState().clearFeatureFlags();
     set(initialState);
   },

@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
-import useMealStore from '@/stores/mealStore';
-import useMenuStore from '@/stores/menuStore';
 import { useOrgStore } from '@/stores/orgStore';
 import { useGoals } from '@/hooks/useGoals';
+import { getMenuForDate } from '@/services/menuService';
+import { getLocalDateString } from '@/utils/date';
+import {
+  addCustomItem,
+  getLogsForDate,
+  logItem,
+  removeCustomItem,
+  removeItemLog,
+} from '@/services/mealLogService';
+import type { MacroTotals, MealLog, MealLogCustomItem } from '@/services/mealLogService';
+import type { DailyView } from '@/types/menu';
 import MealSlot from '@/components/menu/MealSlot';
 import CustomFoodForm from '@/components/menu/CustomFoodForm';
 import MacroRing from '@/components/charts/Macroring';
@@ -21,74 +31,99 @@ function formatDisplayDate(date: Date): string {
   });
 }
 
-function dateOnlyKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-}
-
 function addDays(date: Date, days: number): Date {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
 }
 
+function calculateDailyTotals(
+  menuLogs: MealLog[],
+  customLogs: MealLogCustomItem[],
+): MacroTotals {
+  return {
+    calories:
+      menuLogs.reduce((total, log) => total + (log.calories ?? 0), 0) +
+      customLogs.reduce((total, log) => total + (log.calories ?? 0), 0),
+    protein:
+      menuLogs.reduce((total, log) => total + (log.protein_g ?? 0), 0) +
+      customLogs.reduce((total, log) => total + (log.protein_g ?? 0), 0),
+    carbs: menuLogs.reduce((total, log) => total + (log.carbs_g ?? 0), 0),
+    fat: menuLogs.reduce((total, log) => total + (log.fat_g ?? 0), 0),
+  };
+}
+
 export default function TodayMenuPage() {
+  const queryClient = useQueryClient();
   const orgId = useOrgStore((s) => s.activeOrg?.id);
   const orgName = useOrgStore((s) => s.activeOrg?.name);
   const userId = useAuthStore((s) => s.user?.id);
   const dietPreference = useAuthStore((s) => s.profile?.diet_preference ?? null);
 
-  const todaySlots = useMenuStore((s) => s.todaySlots);
-  const menuLoading = useMenuStore((s) => s.isLoading);
-  const menuError = useMenuStore((s) => s.error);
-  const fetchMenuForDate = useMenuStore((s) => s.fetchMenuForDate);
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [loadingItemIds, setLoadingItemIds] = useState<Set<string>>(new Set());
+  const [customFormSlot, setCustomFormSlot] = useState<string | null>(null);
+  const [vegetarianOnly, setVegetarianOnly] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const confirmedItemCounts = useMealStore((s) => s.confirmedItemCounts);
-  const customItems = useMealStore((s) => s.customItems);
-  const dailyTotals = useMealStore((s) => s.dailyTotals);
-  const mealError = useMealStore((s) => s.error);
-  const fetchForDate = useMealStore((s) => s.fetchForDate);
-  const logItem = useMealStore((s) => s.logItem);
-  const removeLastServing = useMealStore((s) => s.removeLastServing);
-  const addCustomItem = useMealStore((s) => s.addCustomItem);
-  const removeCustomItem = useMealStore((s) => s.removeCustomItem);
+  const todayDateString = getLocalDateString();
+  const selectedDateString = getLocalDateString(selectedDate);
+  const isViewingToday = selectedDateString === todayDateString;
+  const menuQuery = useQuery<DailyView | null>({
+    queryKey: ['menu', orgId, selectedDateString],
+    queryFn: () => {
+      if (!orgId) throw new Error('Organization is unavailable.');
+      return getMenuForDate(orgId, selectedDate);
+    },
+    enabled: Boolean(orgId),
+    refetchInterval: isViewingToday ? 60_000 : false,
+  });
+  const logsQuery = useQuery({
+    queryKey: ['logs', userId, orgId, selectedDateString],
+    queryFn: () => {
+      if (!userId || !orgId) throw new Error('User or organization is unavailable.');
+      return getLogsForDate(userId, orgId, selectedDateString);
+    },
+    enabled: Boolean(userId && orgId),
+  });
+  const todaySlots = menuQuery.data ?? null;
+  const noMenuPublished = Boolean(orgId && menuQuery.data === null);
+  const menuLogs = logsQuery.data?.menuLogs ?? [];
+  const customItems = logsQuery.data?.customLogs ?? [];
+  const confirmedItemCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const log of menuLogs) {
+      counts.set(log.menu_item_id, (counts.get(log.menu_item_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [menuLogs]);
+  const dailyTotals = useMemo(
+    () => calculateDailyTotals(menuLogs, customItems),
+    [menuLogs, customItems],
+  );
+  const menuLoading = menuQuery.isLoading && menuQuery.data === undefined;
 
   // targets is null until the member has set goals / finished onboarding.
   const { targets, tier, isLoading: goalsLoading } = useGoals();
 
-  // Per-item spinner state lives here (the store only tracks a global flag).
-  const [loadingItemIds, setLoadingItemIds] = useState<Set<string>>(new Set());
-  // Which slot's "add custom" sheet is open (null = closed).
-  const [customFormSlot, setCustomFormSlot] = useState<string | null>(null);
-  const [vegetarianOnly, setVegetarianOnly] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
-
-  const isViewingToday = dateOnlyKey(selectedDate) === dateOnlyKey(new Date());
   const dayOptions = [
     { label: 'Yesterday', date: addDays(new Date(), -1) },
     { label: 'Today', date: new Date() },
     { label: 'Tomorrow', date: addDays(new Date(), 1) },
   ];
 
-  // Load menu first, then logs — logged-item macros are derived from the
-  // menu in todaySlots. Re-runs whenever the active org changes.
-  useEffect(() => {
-    if (!orgId) return;
-    let cancelled = false;
-    (async () => {
-      await fetchMenuForDate(orgId, selectedDate);
-      if (!cancelled) await fetchForDate(orgId, selectedDate);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [orgId, selectedDate, fetchMenuForDate, fetchForDate]);
-
   async function handleLogItem(menuItemId: string) {
-    if (!orgId || !isViewingToday) return;
+    if (!userId || !orgId || !isViewingToday) return;
 
     setLoadingItemIds((s) => new Set(s).add(menuItemId));
+    setActionError(null);
     try {
-      await logItem(menuItemId, orgId);
+      await logItem(userId, menuItemId, orgId, selectedDateString);
+      await queryClient.invalidateQueries({
+        queryKey: ['logs', userId, orgId, selectedDateString],
+      });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Failed to log item.');
     } finally {
       setLoadingItemIds((s) => {
         const next = new Set(s);
@@ -99,11 +134,19 @@ export default function TodayMenuPage() {
   }
 
   async function handleRemoveLastServing(menuItemId: string) {
-    if (!isViewingToday) return;
+    if (!isViewingToday || !userId || !orgId) return;
+    const lastLog = [...menuLogs].reverse().find((log) => log.menu_item_id === menuItemId);
+    if (!lastLog) return;
 
     setLoadingItemIds((s) => new Set(s).add(menuItemId));
+    setActionError(null);
     try {
-      await removeLastServing(menuItemId);
+      await removeItemLog(lastLog.id);
+      await queryClient.invalidateQueries({
+        queryKey: ['logs', userId, orgId, selectedDateString],
+      });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Failed to remove log.');
     } finally {
       setLoadingItemIds((s) => {
         const next = new Set(s);
@@ -118,14 +161,36 @@ export default function TodayMenuPage() {
     calories: number;
     proteinG: number;
   }) {
-    if (!customFormSlot || !isViewingToday) return;
-    await addCustomItem({
-      mealTypeName: customFormSlot,
-      foodName: data.foodName,
-      calories: data.calories,
-      proteinG: data.proteinG,
-    });
-    setCustomFormSlot(null);
+    if (!customFormSlot || !isViewingToday || !userId || !orgId) return;
+    setActionError(null);
+    try {
+      await addCustomItem(userId, orgId, {
+        mealTypeName: customFormSlot,
+        foodName: data.foodName,
+        calories: data.calories,
+        proteinG: data.proteinG,
+        logDate: selectedDateString,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ['logs', userId, orgId, selectedDateString],
+      });
+      setCustomFormSlot(null);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Failed to add custom item.');
+    }
+  }
+
+  async function handleRemoveCustomItem(id: string) {
+    if (!userId || !orgId) return;
+    setActionError(null);
+    try {
+      await removeCustomItem(id);
+      await queryClient.invalidateQueries({
+        queryKey: ['logs', userId, orgId, selectedDateString],
+      });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Failed to remove custom item.');
+    }
   }
 
   const slots = todaySlots
@@ -142,7 +207,10 @@ export default function TodayMenuPage() {
         }))
         .filter((slot) => slot.items.length > 0 || slot.customItems.length > 0)
     : [];
-  const error = menuError ?? mealError;
+  const error =
+    actionError ??
+    (menuQuery.error instanceof Error ? menuQuery.error.message : null) ??
+    (logsQuery.error instanceof Error ? logsQuery.error.message : null);
   const proteinGapG = targets ? Math.max(0, targets.targetProteinG - dailyTotals.protein) : 0;
 
   return (
@@ -179,13 +247,18 @@ export default function TodayMenuPage() {
       ) : null}
 
       {userId && orgId && (
-        <CoachChat key={`${userId}-${orgId}`} userId={userId} orgId={orgId} />
+        <CoachChat
+          key={`${userId}-${orgId}`}
+          userId={userId}
+          orgId={orgId}
+          localDate={selectedDate}
+        />
       )}
 
       {/* ---- Middle: org header + slots ---- */}
       <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-[#E8EDE8] bg-white p-2">
         {dayOptions.map((option) => {
-          const selected = dateOnlyKey(option.date) === dateOnlyKey(selectedDate);
+          const selected = getLocalDateString(option.date) === selectedDateString;
           return (
             <button
               key={option.label}
@@ -233,8 +306,10 @@ export default function TodayMenuPage() {
 
       {menuLoading && !todaySlots ? (
         <SkeletonSlots />
+      ) : noMenuPublished && orgId ? (
+        <EmptyState isToday={isViewingToday} orgId={orgId} date={selectedDateString} />
       ) : slots.length === 0 ? (
-        <EmptyState />
+        <EmptySlotsState />
       ) : (
         <div className="space-y-3">
           {slots.map((slot) => {
@@ -249,7 +324,7 @@ export default function TodayMenuPage() {
                 onRemoveLastServing={handleRemoveLastServing}
                 onAddCustom={() => setCustomFormSlot(mealTypeName)}
                 customItems={slot.customItems}
-                onRemoveCustom={removeCustomItem}
+                onRemoveCustom={handleRemoveCustomItem}
                 canLog={isViewingToday}
                 emphasizeMacros={!goalsLoading && tier === 'basic'}
               />
@@ -285,10 +360,33 @@ function SkeletonSlots() {
   );
 }
 
-function EmptyState() {
+function EmptyState({
+  isToday,
+  orgId,
+  date,
+}: {
+  isToday: boolean;
+  orgId: string;
+  date: string;
+}) {
   return (
     <div className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-10 text-center">
-      <p className="text-sm text-[#555555]">No menu for today</p>
+      <p className="text-sm text-[#555555]">
+        {isToday ? 'No menu published for today' : 'No menu published for this date'}
+      </p>
+      {import.meta.env.DEV && isToday && (
+        <p className="mt-2 text-xs text-[#888888]">
+          Debug: orgId={orgId}, date={date}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function EmptySlotsState() {
+  return (
+    <div className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-10 text-center">
+      <p className="text-sm text-[#555555]">No menu items available for this date</p>
     </div>
   );
 }

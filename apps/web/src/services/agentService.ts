@@ -1,3 +1,6 @@
+import { getLocalDateString } from '@/utils/date';
+import { supabase } from '@/services/supabase';
+
 export type IngestSource = 'global' | 'local' | 'estimated';
 
 export interface AgentProposalItem {
@@ -24,10 +27,19 @@ export interface AgentProposal {
 export interface ApprovalResult {
   saved: number;
   skipped: number;
+  skipped_items?: Array<{ food: string; reason: string }>;
 }
 
 export interface CoachReply {
   reply: string;
+  logged: CoachLoggedItem[];
+}
+
+export interface CoachLoggedItem {
+  kind: 'menu' | 'custom';
+  name: string;
+  calories: number;
+  protein_g: number;
 }
 
 export class AgentServiceError extends Error {
@@ -40,12 +52,42 @@ export class AgentServiceError extends Error {
   }
 }
 
+function isCoachLoggedItem(value: unknown): value is CoachLoggedItem {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'kind' in value &&
+    (value.kind === 'menu' || value.kind === 'custom') &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'calories' in value &&
+    typeof value.calories === 'number' &&
+    'protein_g' in value &&
+    typeof value.protein_g === 'number'
+  );
+}
+
 function getAgentApiUrl(): string {
   const baseUrl = import.meta.env.VITE_AGENT_API_URL?.trim().replace(/\/+$/, '');
   if (!baseUrl) {
     throw new Error('VITE_AGENT_API_URL is not configured.');
   }
   return baseUrl;
+}
+
+async function getAuthorizationHeaders(
+  contentType?: 'application/json',
+): Promise<Record<string, string>> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new AgentServiceError('Your session has expired. Please sign in again.', 401);
+  }
+  return {
+    Authorization: `Bearer ${session.access_token}`,
+    ...(contentType ? { 'Content-Type': contentType } : {}),
+  };
 }
 
 async function throwResponseError(response: Response): Promise<never> {
@@ -83,20 +125,19 @@ async function throwResponseError(response: Response): Promise<never> {
 
 export async function ingestMenu(input: {
   orgId: string;
-  userId: string;
   weekStart: string;
   text: string;
   image?: File;
 }): Promise<AgentProposal> {
   const formData = new FormData();
   formData.append('org_id', input.orgId);
-  formData.append('user_id', input.userId);
   formData.append('week_start', input.weekStart);
   formData.append('text', input.text);
   if (input.image) formData.append('image', input.image);
 
   const response = await fetch(`${getAgentApiUrl()}/ingest`, {
     method: 'POST',
+    headers: await getAuthorizationHeaders(),
     body: formData,
   });
   if (!response.ok) return throwResponseError(response);
@@ -111,7 +152,7 @@ export async function approveIngestedMenu(
     `${getAgentApiUrl()}/ingest/${encodeURIComponent(threadId)}/approve`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getAuthorizationHeaders('application/json'),
       body: JSON.stringify({ items }),
     },
   );
@@ -120,17 +161,17 @@ export async function approveIngestedMenu(
 }
 
 export async function sendCoachMessage(input: {
-  userId: string;
   orgId: string;
   message: string;
+  localDate?: Date;
 }): Promise<CoachReply> {
   const response = await fetch(`${getAgentApiUrl()}/coach`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await getAuthorizationHeaders('application/json'),
     body: JSON.stringify({
-      user_id: input.userId,
       org_id: input.orgId,
       message: input.message,
+      local_date: getLocalDateString(input.localDate),
     }),
   });
   if (!response.ok) return throwResponseError(response);
@@ -144,5 +185,9 @@ export async function sendCoachMessage(input: {
   ) {
     throw new Error('Coach returned an invalid response.');
   }
-  return { reply: body.reply };
+  const logged = 'logged' in body ? body.logged : [];
+  if (!Array.isArray(logged) || !logged.every(isCoachLoggedItem)) {
+    throw new Error('Coach returned an invalid response.');
+  }
+  return { reply: body.reply, logged };
 }

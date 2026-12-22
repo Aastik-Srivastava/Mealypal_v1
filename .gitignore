@@ -1,1 +1,8 @@
 apps/web/.env.local
+apps/agents/checkpoints.db
+apps/agents/.env
+apps/agents/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/dist/

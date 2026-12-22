@@ -97,4 +97,5 @@ class IngestState(TypedDict, total=False):
     approved: list[ProposalItem]
     saved: int
     skipped: int
+    skipped_items: list[dict[str, str]]
     error: str | None

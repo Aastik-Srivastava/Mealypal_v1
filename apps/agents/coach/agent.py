@@ -1,6 +1,7 @@
 """Conversation runner for the nutrition coach agent."""
 
-import re
+import json
+import time
 from collections.abc import Callable
 from datetime import date, datetime, timezone
 from typing import Any
@@ -9,21 +10,17 @@ from langchain_core.messages import AIMessage
 from langgraph.prebuilt import create_react_agent
 from supabase import Client
 
-from .tools import make_tools
+from coach.tools import make_tools
+from db import FoodDBProtocol
 
 
 _MAX_MESSAGES = 20
-_AFFIRMATIVE = re.compile(
-    r"^(?:yes|yeah|yep|sure|okay|ok|go ahead|please do|confirm|confirmed|do it|log it)\b",
-    re.IGNORECASE,
-)
-_NEGATION = re.compile(r"\b(?:no|not|don't|do not|wait|cancel)\b", re.IGNORECASE)
 
 
 def build_coach(
-    llm: Any, client: Client
-) -> Callable[[str, str, str | None, str, bool], Any]:
-    """Return a builder for a user-scoped coach graph.
+    llm: Any, client: Client, db: FoodDBProtocol
+) -> Callable[[str, str, str | None, str], Any]:
+    """Return a builder for a request-scoped coach graph.
 
     The returned function creates a fresh graph for each request so the
     user's organization-bound tools and dietary preference stay request-scoped.
@@ -33,48 +30,36 @@ def build_coach(
         user_id: str,
         org_id: str,
         diet_preference: str | None,
-        today_iso: str,
-        allow_logging: bool,
+        local_date: str,
     ) -> Any:
         preference = diet_preference or "unspecified"
         prompt = (
-            "You are a nutrition coach for a student in a hostel mess. "
-            f"Today is {today_iso}. The student's diet_preference is "
-            f"{preference}. Respect it in every recommendation: veg excludes "
-            "eggs and meat; eggitarian allows eggs but excludes meat; non_veg "
-            "allows all foods; unspecified has no stated diet restriction. "
-            f"Call get_today_menu with date {today_iso} before recommending food, "
-            "and recommend only items that appear in that menu. Never invent "
-            "menu items. Use get_remaining_macros with the same date when "
-            "assessing nutrition. If today's menu cannot close the nutritional "
-            "gap, say so and suggest one simple extra snack; this is the only "
-            "off-menu food recommendation allowed. Before calling log_item, "
-            "ask the student explicitly whether they want the item logged and "
-            "wait for their confirmation. If they request logging without "
-            "having confirmed, ask first and do not call the tool. When calling "
-            "log_item, pass the exact UUID in the menu item's id field, never "
-            "its name, and never invent or alter an item ID. Keep every reply "
-            "under 120 words."
+            "You are a nutrition coach for a hostel mess student. You CAN log "
+            "meals with your tools; never say you cannot. The user's local "
+            f"date is {local_date}; diet_preference is {preference}. Respect "
+            "diet_preference (veg excludes eggs and meat; eggitarian allows "
+            "eggs but excludes meat; non_veg allows all; unspecified has no "
+            "stated restriction). Check get_today_menu before recommending "
+            "food and recommend only dishes in it. If the user says log, add, "
+            "I had, or I ate something, log it immediately; that is their "
+            "confirmation. Ask ONE short question only if the dish or meal is "
+            "truly ambiguous, then log immediately after their answer, "
+            "whatever they say. For a menu dish use log_menu_items. For other "
+            "foods call lookup_food first: found means source database; not "
+            "found means estimate typical macros for one serving, use source "
+            "estimate, and clearly say it is estimated. Infer the meal; "
+            "default custom items to Snacks. Never log over 10 servings in "
+            "one request; politely refuse absurd amounts. After logging, "
+            "reply in under 70 words with servings, calories and protein, "
+            "identify estimates, call get_remaining_macros for remaining "
+            "calories and protein, and say the user can say 'undo'."
         )
-        tools = make_tools(client, user_id, org_id)
-        if not allow_logging:
-            tools = [coach_tool for coach_tool in tools if coach_tool.name != "log_item"]
-        return create_react_agent(llm, tools, prompt=prompt, name="nutrition_coach")
+        tools = make_tools(client, db, user_id, org_id, local_date)
+        return create_react_agent(
+            llm, tools, prompt=prompt, name="nutrition_coach"
+        )
 
     return build_for_request
-
-
-def _is_log_confirmation(history: list[dict[str, str]], message: str) -> bool:
-    if not history or history[-1]["role"] != "assistant":
-        return False
-    previous_reply = history[-1]["content"].lower()
-    current_reply = message.strip()
-    return (
-        "log" in previous_reply
-        and ("?" in previous_reply or "confirm" in previous_reply)
-        and bool(_AFFIRMATIVE.match(current_reply))
-        and not bool(_NEGATION.search(current_reply))
-    )
 
 
 def _load_messages(response: Any) -> list[dict[str, str]]:
@@ -129,21 +114,56 @@ def _assistant_reply(result: dict[str, Any]) -> str:
     raise RuntimeError("Coach agent returned no assistant reply")
 
 
+def _logged_from_result(result: dict[str, Any]) -> list[dict[str, str | int | float]]:
+    logged: list[dict[str, str | int | float]] = []
+    for message in result.get("messages", []):
+        if getattr(message, "name", None) not in {
+            "log_menu_items",
+            "log_custom_item",
+        }:
+            continue
+        content = _message_content_text(getattr(message, "content", ""))
+        try:
+            payload = json.loads(content)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(payload, dict) or not isinstance(payload.get("logged"), list):
+            continue
+        for item in payload["logged"]:
+            if (
+                isinstance(item, dict)
+                and item.get("kind") in {"menu", "custom"}
+                and isinstance(item.get("name"), str)
+                and isinstance(item.get("calories"), (int, float))
+                and isinstance(item.get("protein_g"), (int, float))
+            ):
+                logged.append(
+                    {
+                        "kind": item["kind"],
+                        "name": item["name"],
+                        "calories": item["calories"],
+                        "protein_g": item["protein_g"],
+                    }
+                )
+    return logged
+
+
 def run_coach(
     llm: Any,
     client: Client,
+    db: FoodDBProtocol,
     user_id: str,
     org_id: str,
     message: str,
-    today_iso: str,
-) -> str:
-    """Run one coach turn, persist its conversation, and return the reply."""
+    local_date: str,
+) -> dict[str, Any]:
+    """Run one coach turn, persist its conversation, and return its log results."""
     try:
-        parsed_date = date.fromisoformat(today_iso)
+        parsed_date = date.fromisoformat(local_date)
     except ValueError as exc:
-        raise ValueError("today_iso must be in YYYY-MM-DD format") from exc
-    if parsed_date.isoformat() != today_iso:
-        raise ValueError("today_iso must be in YYYY-MM-DD format")
+        raise ValueError("local_date must be in YYYY-MM-DD format") from exc
+    if parsed_date.isoformat() != local_date:
+        raise ValueError("local_date must be in YYYY-MM-DD format")
     if not message.strip():
         raise ValueError("message must not be empty")
 
@@ -167,19 +187,30 @@ def run_coach(
     )
     conversations = conversation_response.data or []
     history = _load_messages(conversation_response)
-    allow_logging = _is_log_confirmation(history, message)
     request_messages = [*history, {"role": "user", "content": message}]
     request_messages = request_messages[-_MAX_MESSAGES:]
 
-    graph = build_coach(llm, client)(
+    graph = build_coach(llm, client, db)(
         user_id,
         org_id,
         profiles[0].get("diet_preference"),
-        today_iso,
-        allow_logging,
+        local_date,
     )
-    result = graph.invoke({"messages": request_messages})
+    started_at = time.perf_counter()
+    try:
+        result = graph.invoke({"messages": request_messages})
+    finally:
+        print(
+            json.dumps(
+                {
+                    "event": "coach_request",
+                    "duration_ms": int((time.perf_counter() - started_at) * 1000),
+                }
+            ),
+            flush=True,
+        )
     reply = _assistant_reply(result)
+    logged = _logged_from_result(result)
     persisted_messages = [
         *request_messages,
         {"role": "assistant", "content": reply},
@@ -202,4 +233,4 @@ def run_coach(
                 {"user_id": user_id, **updated_fields}
             ).execute()
         )
-    return reply
+    return {"reply": reply, "logged": logged}

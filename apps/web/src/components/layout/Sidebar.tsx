@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import useAuthStore from '@/stores/authStore';
 import { useOrgStore } from '@/stores/orgStore';
+import useUploadJobStore from '@/stores/uploadJobStore';
 import OrgSwitcher from '@/components/layout/OrgSwitcher';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 
@@ -37,6 +38,8 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
 
   const profile = useAuthStore((s) => s.profile);
   const role = useOrgStore((s) => s.activeRole);
+  const uploadStatus = useUploadJobStore((state) => state.status);
+  const uploadInProgress = uploadStatus === 'uploading' || uploadStatus === 'review';
   const { enabled: hasAnalytics } = useFeatureFlag('org.analytics_dashboard');
 
   const nav: AdminNavItem[] = role === 'admin' ? ADMIN_NAV : MEMBER_NAV;
@@ -102,6 +105,15 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                 />
               )}
               {item.label}
+              {item.to === '/admin/smart-menu-upload' && uploadInProgress && (
+                <span
+                  title="Smart Upload in progress"
+                  aria-label="Smart Upload in progress"
+                  className="ml-auto shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                >
+                  In progress
+                </span>
+              )}
               {locked && <LockIcon />}
             </Link>
           );

@@ -10,6 +10,7 @@
  */
 
 import { supabase } from '@/services/supabase';
+import { getLocalDateString } from '@/utils/date';
 import type { Tables } from '@/types/database';
 
 export type MealLog = Tables<'meal_logs'>;
@@ -28,16 +29,8 @@ function check(error: { message: string } | null, ctx: string): void {
   if (error) throw new Error(`[mealLogService] ${ctx}: ${error.message}`);
 }
 
-/** Format a Date as `YYYY-MM-DD` in local time. */
-function toDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export function getTodayString(): string {
-  return toDateString(new Date());
+  return getLocalDateString();
 }
 
 /* ------------------------------------------------------------------ */
@@ -226,7 +219,7 @@ export async function getWeeklyHistory(
 ): Promise<DailyTotals[]> {
   const start = new Date();
   start.setDate(start.getDate() - 6); // 7 days inclusive of today
-  const startStr = toDateString(start);
+  const startStr = getLocalDateString(start);
   const endStr = getTodayString();
 
   const menuRes = await supabase
@@ -252,7 +245,7 @@ export async function getWeeklyHistory(
   for (let i = 0; i < 7; i += 1) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
-    byDate.set(toDateString(d), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+    byDate.set(getLocalDateString(d), { calories: 0, protein: 0, carbs: 0, fat: 0 });
   }
 
   for (const r of menuRes.data ?? []) {

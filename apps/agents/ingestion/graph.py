@@ -1,9 +1,10 @@
 """LangGraph construction for food menu ingestion."""
 
 from typing import Any
+import json
+import time
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
@@ -15,19 +16,39 @@ from .schemas import IngestState
 def build_graph(
     llm: StructuredLLM,
     db: FoodDBProtocol,
-    checkpointer: BaseCheckpointSaver[Any] | None = None,
+    checkpointer: BaseCheckpointSaver[Any],
 ) -> CompiledStateGraph[IngestState, Any, IngestState, IngestState]:
     """Build and compile the menu ingestion workflow."""
     nodes = IngestionNodes(llm, db)
     graph = StateGraph(IngestState)
-    graph.add_node("load_meal_types", nodes.load_meal_types)
-    graph.add_node("extract", nodes.extract)
-    graph.add_node("match", nodes.match)
-    graph.add_node("resolve", nodes.resolve)
-    graph.add_node("estimate", nodes.estimate)
-    graph.add_node("validate", nodes.validate)
-    graph.add_node("review", nodes.review)
-    graph.add_node("save", nodes.save)
+    def timed_node(name: str, node: Any) -> Any:
+        def run(state: IngestState) -> dict[str, Any]:
+            started_at = time.perf_counter()
+            try:
+                return node(state)
+            finally:
+                print(
+                    json.dumps(
+                        {
+                            "event": "ingestion_node",
+                            "node": name,
+                            "duration_ms": int(
+                                (time.perf_counter() - started_at) * 1000
+                            ),
+                        }
+                    ),
+                    flush=True,
+                )
+        return run
+
+    graph.add_node("load_meal_types", timed_node("load_meal_types", nodes.load_meal_types))
+    graph.add_node("extract", timed_node("extract", nodes.extract))
+    graph.add_node("match", timed_node("match", nodes.match))
+    graph.add_node("resolve", timed_node("resolve", nodes.resolve))
+    graph.add_node("estimate", timed_node("estimate", nodes.estimate))
+    graph.add_node("validate", timed_node("validate", nodes.validate))
+    graph.add_node("review", timed_node("review", nodes.review))
+    graph.add_node("save", timed_node("save", nodes.save))
 
     graph.add_edge(START, "load_meal_types")
     graph.add_edge("load_meal_types", "extract")
@@ -47,5 +68,4 @@ def build_graph(
     graph.add_edge("review", "save")
     graph.add_edge("save", END)
 
-    saver = checkpointer if checkpointer is not None else MemorySaver()
-    return graph.compile(checkpointer=saver)
+    return graph.compile(checkpointer=checkpointer)

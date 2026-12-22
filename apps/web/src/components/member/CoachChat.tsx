@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import Button from '@/components/ui/Button';
-import { AgentServiceError, sendCoachMessage } from '@/services/agentService';
+import {
+  AgentServiceError,
+  sendCoachMessage,
+  type CoachLoggedItem,
+} from '@/services/agentService';
 
 type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
+  logged?: CoachLoggedItem[];
 };
 
 interface CoachChatProps {
   userId: string;
   orgId: string;
+  localDate: Date;
 }
 
-export default function CoachChat({ userId, orgId }: CoachChatProps) {
+export default function CoachChat({ userId, orgId, localDate }: CoachChatProps) {
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -39,11 +47,18 @@ export default function CoachChat({ userId, orgId }: CoachChatProps) {
     setIsSending(true);
 
     try {
-      const response = await sendCoachMessage({ userId, orgId, message });
+      const response = await sendCoachMessage({ orgId, message, localDate });
       setMessages((current) => [
         ...current,
-        { role: 'assistant', content: response.reply },
+        {
+          role: 'assistant',
+          content: response.reply,
+          logged: response.logged,
+        },
       ]);
+      if (response.logged.length > 0) {
+        void queryClient.invalidateQueries({ queryKey: ['logs', userId, orgId] });
+      }
     } catch (error) {
       const content =
         error instanceof AgentServiceError && error.status === 429
@@ -103,15 +118,30 @@ export default function CoachChat({ userId, orgId }: CoachChatProps) {
                 key={`${message.role}-${index}`}
                 className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <p
-                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm ${
-                    message.role === 'user'
-                      ? 'rounded-br-md bg-[#2D5A3D] text-white'
-                      : 'rounded-bl-md bg-[#F0F5F0] text-[#1A1A1A]'
-                  }`}
-                >
-                  {message.content}
-                </p>
+                <div className="max-w-[85%]">
+                  <p
+                    className={`whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm ${
+                      message.role === 'user'
+                        ? 'rounded-br-md bg-[#2D5A3D] text-white'
+                        : 'rounded-bl-md bg-[#F0F5F0] text-[#1A1A1A]'
+                    }`}
+                  >
+                    {message.content}
+                  </p>
+                  {message.role === 'assistant' && message.logged && message.logged.length > 0 && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      <span className="text-xs text-[#667166]">Logged:</span>
+                      {message.logged.map((item, loggedIndex) => (
+                        <span
+                          key={`${item.kind}-${item.name}-${loggedIndex}`}
+                          className="rounded-full bg-[#EAF4EC] px-2 py-0.5 text-xs text-[#1C3A2A]"
+                        >
+                          {item.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
             {isSending && (

@@ -1,6 +1,8 @@
 from collections import Counter, defaultdict, deque
+import sqlite3
 from typing import Any
 
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from pydantic import BaseModel
 
@@ -195,6 +197,12 @@ class FakeLLM:
         return FakeStructuredLLM(self, schema)
 
 
+def build_test_graph(llm: FakeLLM, db: FakeDB) -> Any:
+    checkpointer = SqliteSaver(sqlite3.connect(":memory:", check_same_thread=False))
+    checkpointer.setup()
+    return build_graph(llm, db, checkpointer)
+
+
 def extracted(*foods: str, day: str = "Monday", meal_type: str = "Lunch") -> Extraction:
     return Extraction(
         rows=[
@@ -302,7 +310,7 @@ def test_invalid_estimate_is_retried_with_validation_issue() -> None:
             ],
         }
     )
-    graph = build_graph(llm, FakeDB())
+    graph = build_test_graph(llm, FakeDB())
     paused, proposal = invoke_until_review(
         graph,
         {
@@ -342,7 +350,7 @@ def test_full_run_saves_items_to_their_menu_slots() -> None:
         global_foods=[food_record("rice-id", "Rice")],
         local_foods=[food_record("dal-id", "Dal", source="local")],
     )
-    graph = build_graph(llm, db)
+    graph = build_test_graph(llm, db)
     config = {"configurable": {"thread_id": "t1"}}
     paused = graph.invoke(
         {
@@ -405,6 +413,87 @@ def test_unknown_meal_type_is_skipped() -> None:
         }
     )
 
-    assert result == {"saved": 0, "skipped": 1}
+    assert result == {
+        "saved": 0,
+        "skipped": 1,
+        "skipped_items": [
+            {
+                "food": "Rice",
+                "reason": "meal type 'Brunch' not found for this organization",
+            }
+        ],
+    }
     assert db.menu_items == []
     assert db.audit_logs[0]["metadata"] == {"saved": 0, "skipped": 1}
+
+
+def test_invalid_day_is_skipped_with_reason() -> None:
+    db = FakeDB()
+    nodes = IngestionNodes(FakeLLM(), db)
+    result = nodes.save(
+        {
+            "org_id": "org-1",
+            "user_id": "user-1",
+            "week_start": "2026-03-02",
+            "meal_types": db.get_meal_types("org-1"),
+            "approved": [
+                {
+                    "day": "Funday",
+                    "meal_type": "Lunch",
+                    "food": "Rice",
+                    "calories": 200,
+                    "protein": 8.0,
+                    "carbs": 32.0,
+                    "fats": 5.0,
+                    "serving_label": "1 serving",
+                    "diet_type": "veg",
+                    "source": "global",
+                    "food_id": "rice-id",
+                    "confidence": 1.0,
+                    "issue": None,
+                }
+            ],
+        }
+    )
+
+    assert result["skipped_items"] == [{"food": "Rice", "reason": "invalid day"}]
+    assert result["skipped"] == 1
+    assert db.menu_items == []
+
+
+def test_pending_review_survives_sqlite_reopen(tmp_path) -> None:
+    llm = FakeLLM({Extraction: [extracted("Rice")]})
+    db = FakeDB(global_foods=[food_record("rice-id", "Rice")])
+    checkpoint_path = tmp_path / "checkpoints.db"
+    config = {"configurable": {"thread_id": "persisted-review"}}
+
+    first_connection = sqlite3.connect(checkpoint_path, check_same_thread=False)
+    first_checkpointer = SqliteSaver(first_connection)
+    first_checkpointer.setup()
+    first_graph = build_graph(llm, db, first_checkpointer)
+    paused, proposal = invoke_until_review(
+        first_graph,
+        {
+            "org_id": "org-1",
+            "user_id": "user-1",
+            "week_start": "2026-03-02",
+            "text": "Rice",
+        },
+        "persisted-review",
+    )
+    assert paused["__interrupt__"]
+    first_connection.close()
+
+    second_connection = sqlite3.connect(checkpoint_path, check_same_thread=False)
+    second_checkpointer = SqliteSaver(second_connection)
+    second_checkpointer.setup()
+    second_graph = build_graph(FakeLLM(), db, second_checkpointer)
+    restored_state = second_graph.get_state(config)
+
+    assert restored_state.values
+    assert restored_state.next
+    result = second_graph.invoke(Command(resume={"items": proposal}), config)
+
+    assert result["saved"] == 1
+    assert result["skipped"] == 0
+    second_connection.close()

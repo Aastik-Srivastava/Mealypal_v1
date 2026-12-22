@@ -52,9 +52,9 @@ function FullPageSpinner() {
 /** Auth pages bounce to /dashboard once logged in + onboarded. */
 function RedirectIfAuthed({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
-  const isLoading = useAuthStore((s) => s.isLoading);
+  const initialized = useAuthStore((s) => s.initialized);
   const onboardingStatus = useAuthStore((s) => s.profile?.onboarding_status);
-  if (isLoading) return <FullPageSpinner />;
+  if (!initialized) return <FullPageSpinner />;
   if (user) {
     return (
       <Navigate
@@ -69,9 +69,9 @@ function RedirectIfAuthed({ children }: { children: ReactNode }) {
 function OnboardingGate({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
-  const isLoading = useAuthStore((s) => s.isLoading);
+  const initialized = useAuthStore((s) => s.initialized);
 
-  if (isLoading) return <FullPageSpinner />;
+  if (!initialized) return <FullPageSpinner />;
   if (!user) return <Navigate to="/login" replace />;
   if (profile?.onboarding_status === 'completed') {
     return <Navigate to="/dashboard" replace />;
@@ -85,7 +85,7 @@ function RoleHome() {
   const role = useRole();
   const isOrgLoading = useOrgStore((s) => s.isLoading);
 
-  if (isOrgLoading) return <FullPageSpinner />;
+  if (isOrgLoading) return null;
   if (role === 'admin') return <Navigate to="/admin" replace />;
   if (role === 'member') return <Navigate to="/member/today" replace />;
   return <Navigate to="/onboarding" replace />;
@@ -94,9 +94,7 @@ function RoleHome() {
 /** Restricts a nested route group to a role; others go to their own home. */
 function RoleGate({ allow }: { allow: Role }) {
   const role = useRole();
-  const isOrgLoading = useOrgStore((s) => s.isLoading);
 
-  if (isOrgLoading) return <FullPageSpinner />;
   if (role !== allow) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -106,32 +104,34 @@ function RoleGate({ allow }: { allow: Role }) {
 /* ---------------------------------- App ---------------------------------- */
 function App() {
   const initialize = useAuthStore((state) => state.initialize);
-  const user = useAuthStore((state) => state.user);
-  const isAuthLoading = useAuthStore((state) => state.isLoading);
-  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const dispose = useAuthStore((state) => state.dispose);
+  const userId = useAuthStore((state) => state.user?.id);
+  const isAuthInitialized = useAuthStore((state) => state.initialized);
+  const activeOrgId = useOrgStore((state) => state.activeOrg?.id);
   const isOrgLoading = useOrgStore((state) => state.isLoading);
   const loadFeatureFlags = useFeatureFlagStore((state) => state.loadFeatureFlags);
   const clearFeatureFlags = useFeatureFlagStore((state) => state.clearFeatureFlags);
 
   useEffect(() => {
     void initialize();
-  }, [initialize]);
+    return dispose;
+  }, [initialize, dispose]);
 
   useEffect(() => {
-    if (isAuthLoading || isOrgLoading) {
+    if (!isAuthInitialized || isOrgLoading) {
       return;
     }
 
-    if (!user || !activeOrg) {
+    if (!userId || !activeOrgId) {
       clearFeatureFlags();
       return;
     }
 
-    void loadFeatureFlags(user.id, activeOrg.id);
+    void loadFeatureFlags(userId, activeOrgId);
   }, [
-    user?.id,
-    activeOrg?.id,
-    isAuthLoading,
+    userId,
+    isAuthInitialized,
+    activeOrgId,
     isOrgLoading,
     clearFeatureFlags,
     loadFeatureFlags,
@@ -139,7 +139,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Suspense fallback={<FullPageSpinner />}>
+      <Suspense fallback={<div className="p-6 text-center text-sm text-[#667066]">Loading page…</div>}>
         <Routes>
           {/* Public auth */}
           <Route path="/login" element={<RedirectIfAuthed><LoginPage /></RedirectIfAuthed>} />
