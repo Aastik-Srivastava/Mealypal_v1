@@ -35,12 +35,17 @@ for required_env in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "AGENT_MODEL")
 supabase_url = os.environ["SUPABASE_URL"]
 supabase_service_role_key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 agent_model = os.environ["AGENT_MODEL"]
+fast_model = os.environ.get("AGENT_MODEL_FAST", agent_model)
 
 client = create_client(supabase_url, supabase_service_role_key)
 db = FoodDB(client)
 llm = ChatGoogleGenerativeAI(
     model=agent_model,
-    temperature=0,
+    timeout=int(os.environ.get("AGENT_LLM_TIMEOUT_SECONDS", "60")),
+    max_retries=2,
+)
+fast_llm = ChatGoogleGenerativeAI(
+    model=fast_model,
     timeout=int(os.environ.get("AGENT_LLM_TIMEOUT_SECONDS", "60")),
     max_retries=2,
 )
@@ -51,7 +56,7 @@ checkpoint_connection = sqlite3.connect(
 )
 checkpointer = SqliteSaver(checkpoint_connection)
 checkpointer.setup()
-graph = build_graph(llm, db, checkpointer)
+graph = build_graph(llm, db, checkpointer, fast_llm=fast_llm)
 
 app = FastAPI()
 app.add_middleware(
@@ -209,7 +214,6 @@ def coach(
         _raise_api_error(exc)
 
 
-# TODO: verify the Supabase JWT instead of trusting org_id/user_id from the client
 @app.post("/ingest")
 async def ingest(
     org_id: str = Form(...),

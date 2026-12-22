@@ -6,9 +6,9 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 from pydantic import BaseModel
 
-from apps.agents.ingestion.graph import build_graph
-from apps.agents.ingestion.nodes import IngestionNodes, key_of
-from apps.agents.ingestion.schemas import (
+from ingestion.graph import build_graph
+from ingestion.nodes import IngestionNodes, key_of
+from ingestion.schemas import (
     Choice,
     Estimates,
     Extraction,
@@ -298,6 +298,50 @@ def test_ambiguous_contains_candidate_is_resolved_by_llm() -> None:
 
     assert resolved["resolved"]["veg poha"]["id"] == "poha-id"
     assert llm.calls[Choice] == 1
+
+
+def test_extract_uses_primary_model_and_resolve_estimate_use_fast_model() -> None:
+    primary_llm = FakeLLM({Extraction: [extracted("Mystery curry")]})
+    fast_llm = FakeLLM(
+        {
+            Choice: [Choice(index=0, reason="same dish")],
+            Estimates: [
+                estimate(
+                    "Unmatched dish",
+                    calories=300,
+                    protein=20,
+                    carbs=30,
+                    fats=8,
+                )
+            ],
+        }
+    )
+    nodes = IngestionNodes(primary_llm, FakeDB(), fast_llm=fast_llm)
+
+    nodes.extract(
+        {
+            "meal_types": [{"id": "meal-lunch", "name": "Lunch"}],
+            "text": "Mystery curry",
+        }
+    )
+    nodes.resolve(
+        {
+            "names": {"known dish": "Known dish"},
+            "candidates": {"known dish": [food_record("known-id", "Known dish")]},
+        }
+    )
+    nodes.estimate(
+        {
+            "names": {"unmatched dish": "Unmatched dish"},
+            "resolved": {},
+        }
+    )
+
+    assert primary_llm.calls[Extraction] == 1
+    assert primary_llm.calls[Choice] == 0
+    assert primary_llm.calls[Estimates] == 0
+    assert fast_llm.calls[Choice] == 1
+    assert fast_llm.calls[Estimates] == 1
 
 
 def test_invalid_estimate_is_retried_with_validation_issue() -> None:

@@ -1,4 +1,5 @@
 import { supabase } from '@/services/supabase';
+import { getLocalDateString } from '@/utils/date';
 
 export interface OrgMetrics {
   totalMembers: number;
@@ -7,21 +8,14 @@ export interface OrgMetrics {
   avgProteinPct: number;
 }
 
-function toDateStr(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
 function todayStr(): string {
-  return toDateStr(new Date());
+  return getLocalDateString();
 }
 
 function daysAgoStr(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return toDateStr(d);
+  return getLocalDateString(d);
 }
 
 function check(error: { message: string } | null, ctx: string): void {

@@ -1,25 +1,26 @@
 """LangGraph construction for food menu ingestion."""
 
-from typing import Any
 import json
 import time
+from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from db import FoodDBProtocol
-from .nodes import IngestionNodes, StructuredLLM
-from .schemas import IngestState
+from ingestion.nodes import IngestionNodes, StructuredLLM
+from ingestion.schemas import IngestState
 
 
 def build_graph(
     llm: StructuredLLM,
     db: FoodDBProtocol,
     checkpointer: BaseCheckpointSaver[Any],
+    fast_llm: StructuredLLM | None = None,
 ) -> CompiledStateGraph[IngestState, Any, IngestState, IngestState]:
     """Build and compile the menu ingestion workflow."""
-    nodes = IngestionNodes(llm, db)
+    nodes = IngestionNodes(llm, db, fast_llm)
     graph = StateGraph(IngestState)
     def timed_node(name: str, node: Any) -> Any:
         def run(state: IngestState) -> dict[str, Any]:

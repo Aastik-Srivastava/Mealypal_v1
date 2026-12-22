@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { getMyOrganizations } from '@/services/orgService';
+import { queryClient } from '@/services/queryClient';
 import { supabase } from '@/services/supabase';
 import { useFeatureFlagStore } from '@/stores/featureFlagStore';
 import type { Tables } from '@/types/database';
@@ -66,6 +67,9 @@ export const useOrgStore = create<OrgStore>((set, get) => ({
   },
 
   setActiveOrg: async (orgId) => {
+    if (get().activeOrg?.id !== orgId) {
+      queryClient.clear();
+    }
     set({ isLoading: true });
 
     try {

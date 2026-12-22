@@ -11,14 +11,14 @@ from langgraph.types import interrupt
 from pydantic import BaseModel
 
 from db import FoodDBProtocol
-from .schemas import (
+from ingestion.schemas import (
     Choice,
     Estimates,
     Extraction,
     IngestState,
     ProposalItem,
 )
-from .validate import check_estimate
+from ingestion.validate import check_estimate
 
 
 OutputModel = TypeVar("OutputModel", bound=BaseModel)
@@ -53,8 +53,14 @@ def key_of(name: str) -> str:
 class IngestionNodes:
     """Data and language-model operations used by the ingestion graph."""
 
-    def __init__(self, llm: StructuredLLM, db: FoodDBProtocol) -> None:
+    def __init__(
+        self,
+        llm: StructuredLLM,
+        db: FoodDBProtocol,
+        fast_llm: StructuredLLM | None = None,
+    ) -> None:
         self.llm = llm
+        self.fast_llm = fast_llm or llm
         self.db = db
 
     @staticmethod
@@ -209,7 +215,7 @@ class IngestionNodes:
                 f"Candidates:\n{choices}"
             )
             choice = self._call(
-                self.llm.with_structured_output(Choice),
+                self.fast_llm.with_structured_output(Choice),
                 [HumanMessage(content=prompt)],
             )
             if choice.index is not None and 0 <= choice.index < len(candidates):
@@ -246,7 +252,7 @@ class IngestionNodes:
             + "\n".join(food_prompts)
         )
         result = self._call(
-            self.llm.with_structured_output(Estimates),
+            self.fast_llm.with_structured_output(Estimates),
             [HumanMessage(content=prompt)],
         )
         merged_estimates = dict(estimates)

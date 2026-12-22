@@ -8,6 +8,7 @@ import {
   signOut as authSignOut,
   signUp as authSignUp,
 } from '@/services/authService';
+import { queryClient } from '@/services/queryClient';
 import { supabase } from '@/services/supabase';
 import { useOrgStore } from '@/stores/orgStore';
 import useUploadJobStore from '@/stores/uploadJobStore';
@@ -61,6 +62,7 @@ const clearAuthState = (
 ) => {
   userStateGeneration += 1;
   pendingUserLoad = null;
+  queryClient.clear();
   useOrgStore.getState().clearOrgs();
   if (useUploadJobStore.getState().userId !== nextUserId) {
     useUploadJobStore.getState().reset();
@@ -244,6 +246,7 @@ const useAuthStore = create<AuthStore>((set, get) => ({
 
     try {
       await authSignOut();
+      queryClient.clear();
       if (get().user) clearAuthState(set);
     } catch (error) {
       set({ error: getErrorMessage(error) });
