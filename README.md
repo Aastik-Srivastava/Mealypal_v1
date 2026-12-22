@@ -4,13 +4,17 @@
 
 # MealyPAL
 
-**Nutrition operating system for institutions.**  
-Built for hostels, universities, PGs, sports academies, and corporate cafeterias.
+**Agentic nutrition operating system for institutions.**<br>
+Built with React, FastAPI, LangGraph, Gemini, and Supabase for hostels, universities, PGs, sports academies, and corporate cafeterias.
 
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Vite](https://img.shields.io/badge/Vite-5.0-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.0-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square&logo=langchain&logoColor=white)](https://www.langchain.com/langgraph)
+[![Google Gemini](https://img.shields.io/badge/Google%20Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Langfuse](https://img.shields.io/badge/Langfuse-000000?style=flat-square&logo=langfuse&logoColor=white)](https://langfuse.com)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
 [![Zustand](https://img.shields.io/badge/Zustand-State%20Management-orange?style=flat-square)](https://zustand-demo.pmnd.rs)
 [![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com)
@@ -21,21 +25,22 @@ Built for hostels, universities, PGs, sports academies, and corporate cafeterias
 
 ---
 
-## What is MealyPAL?
-
-MealyPAL turns institutional mess management from a manual, opaque process into a data-driven nutrition system. Mess admins upload their weekly menu once; students tap what they ate; the platform does the rest — macro tracking, goal monitoring, participation analytics, and food waste intelligence.
-
-> **Try the live demo** — join code `DEMO2025` at the signup screen.
-
 ## What it does
 
-Mealypal turns messy weekly hostel and mess menus—typed text or images—into structured menu items with tracked calories and macros. A LangGraph pipeline extracts dishes, matches known foods, estimates missing macros, validates estimates, and pauses for human approval before saving. Members can use a tool-calling AI nutrition coach to check menus, track meals, and get nutrition guidance.
+MealyPAL turns messy weekly hostel and mess menus—typed text or images—into structured, macro-tracked meals. Its LangGraph menu ingestion pipeline matches known foods, uses Gemini for ambiguous dishes and missing macros, validates estimates in code, and pauses for human approval before saving. Members use a tool-calling AI nutrition coach to check menus, track meals and goals, and get nutrition guidance.
+
+> **Try the live demo** — join code `DEMO2025` at the signup screen.
 
 ![Smart Menu Upload](docs/images/smart-menu-upload.png)
 
 ---
 
 ## Features
+
+### AI Agents
+- **Smart Menu Ingestion Agent (LangGraph)** — parses messy text and image menus, tries deterministic database matching first, uses Gemini for ambiguous resolution and macro estimation, validates estimates in code, then pauses for human approval with LangGraph `interrupt`.
+- **AI Nutrition Coach (LangGraph + Gemini)** — a tool-calling agent that checks today's menu, tracks member meals and goals, answers nutrition questions, and persists conversations per user.
+- **Observability (Langfuse)** — node-by-node traces capture LLM calls, latency, and errors for both agents.
 
 ### For Students
 - **Today's Menu** — view the daily mess menu organized by meal slots (Breakfast, Lunch, Dinner)
@@ -96,7 +101,7 @@ Mealypal turns messy weekly hostel and mess menus—typed text or images—into 
 │                                                          │
 │  ┌─────────────┐  ┌──────────────┐  ┌────────────────┐  │
 │  │  PostgreSQL  │  │  Row Level   │  │   Auth         │  │
-│  │  14 tables  │  │  Security    │  │   (email)      │  │
+│  │  Tables     │  │  Security    │  │   (email)      │  │
 │  └─────────────┘  └──────────────┘  └────────────────┘  │
 └──────────────────────────────────────────────────────────┘
 ```
@@ -144,6 +149,7 @@ The ingestion pipeline uses these additional decisions:
 - **A human approves before saving.** Review keeps bad extractions and estimates out of production menus.
 - **LangGraph `interrupt`, not a custom approval table.** It pauses and resumes graph state directly from SQLite checkpoints, avoiding duplicated state management.
 - **Deterministic matching first; LLM only breaks ties.** Exact, alias, and contains database lookups are instant, free, and reproducible. Gemini is reserved for ambiguous names and missing macros.
+- **Protected agent endpoints verify Supabase bearer tokens.** Ingestion and approval require active organization admin membership; the coach requires active organization membership.
 
 ## Results
 
@@ -163,30 +169,34 @@ The ingestion pipeline uses these additional decisions:
 - The current evaluation scope is 20 menus.
 - Gemini free-tier rate limits can interrupt or slow agent requests.
 - AI-generated food macros are estimates and have not been lab-verified.
-- Protected agent endpoints verify Supabase bearer tokens. Ingestion and approval require active organization admin membership; the coach requires active organization membership.
 
 ---
 
 ## Database Schema
 
-14 core tables across 4 domains:
+The active database tables cover these domains:
 
 ```
-AUTH & USERS          ORGANIZATIONS         MENU SYSTEM           LOGGING
-─────────────         ─────────────         ───────────           ───────
-user_profiles         organizations         menus                 meal_logs
-                      org_members           menu_days             meal_log_custom_items
+AUTH & USERS          ORGANIZATIONS         MENU SYSTEM
+─────────────         ─────────────         ───────────
+user_profiles         organizations         menus
+                      org_members           menu_days
                       meal_type_configs     menu_slots
                                             menu_items
 
-FOOD DATABASE         FEATURE FLAGS         RESERVED (future)
-─────────────         ─────────────         ─────────────────
-foods                 feature_flags
-org_foods             org_feature_overrides
-food_aliases          user_feature_overrides ai_coach_conversations
-audit_logs            org_plans
-                      user_plans
-                      plan_feature_map
+LOGGING               FOOD DATABASE         FEATURE FLAGS
+───────               ─────────────         ─────────────
+meal_logs             foods                 feature_flags
+meal_log_custom_items org_foods             org_feature_overrides
+                      food_aliases          user_feature_overrides
+                      audit_logs            org_plans
+                                            user_plans
+                                            plan_feature_map
+
+AI & AGENT OPS
+──────────────
+ai_coach_conversations  active per-user coach conversations
+agent_runs              agent run logging
 ```
 
 ### RLS Policy Pattern
@@ -285,7 +295,13 @@ All metrics are computed over **active users only** (logged ≥1 item that day) 
 ### Backend
 
 ```bash
-cd apps/agents && source .venv/bin/activate && pip install -r requirements.txt && cp .env.example .env && uvicorn api:app --reload --port 8000
+cd apps/agents && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && cp .env.example .env
+```
+
+After filling in `.env`, run from `apps/agents` with the virtual environment activated:
+
+```bash
+uvicorn api:app --reload --port 8000
 ```
 
 ### Frontend
@@ -307,6 +323,7 @@ Required:
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `AGENT_MODEL`
+- `GOOGLE_API_KEY`
 
 Optional:
 
@@ -327,10 +344,12 @@ VITE_SUPABASE_ANON_KEY=your_anon_key_here
 ### Database Setup
 
 Run in Supabase SQL Editor in order:
-1. `supabase/migrations/001_schema.sql`
-2. `supabase/migrations/002_triggers.sql`
-3. `supabase/migrations/003_rls.sql`
-4. `supabase/seed.sql`
+1. `apps/web/supabase/migrations/001_schema.sql`
+2. `apps/web/supabase/migrations/002_triggers.sql`
+3. `apps/web/supabase/migrations/003_rls.sql`
+4. `apps/web/supabase/seed.sql`
+
+`supabase/proposed_changes.sql` is not applied by the base migrations; it contains the proposed unique indexes and RLS policy updates. Those policies reference `is_org_member(uuid)`, so ensure that function exists before applying them; it is not defined in the proposal.
 
 ### Deploy to Vercel
 
@@ -344,29 +363,42 @@ Run in Supabase SQL Editor in order:
 ## Project Structure
 
 ```
-mealypal/
-└── apps/
-    └── web/
-        ├── src/
-        │   ├── components/
-        │   │   ├── charts/       # MacroRing, WeeklyProgressChart
-        │   │   ├── food/         # FoodSearch, FoodForm, MatchCard, DietBadge
-        │   │   ├── layout/       # Sidebar, Topbar, OrgSwitcher, AppLayout
-        │   │   ├── menu/         # FoodItem, MealSlot, CustomFoodForm
-        │   │   └── ui/           # Button, Card, Modal, Skeleton, ConfirmDialog
-        │   ├── hooks/            # useAuth, useGoals, useFeatureFlag, useMealTypes
-        │   ├── pages/
-        │   │   ├── admin/        # MenuBuilder, Analytics, Members, AuditLog, Help
-        │   │   ├── auth/         # Login, Signup, Onboarding, CreateOrg
-        │   │   ├── member/       # Today, Progress, Goals, Help
-        │   ├── services/         # All Supabase query functions
-        │   ├── stores/           # Zustand stores
-        │   ├── types/            # TypeScript + Supabase generated types
-        │   └── utils/            # bmrCalculator, csvParser, foodMatcher, dietClassifier
-        └── supabase/
-            ├── migrations/
-            └── seed.sql
+MealyPAL/
+├── apps/
+│   ├── agents/
+│   │   ├── api.py
+│   │   ├── ingestion/
+│   │   ├── coach/
+│   │   ├── requirements.txt
+│   │   └── tests/
+│   └── web/
+│       ├── src/
+│       │   ├── components/
+│       │   │   ├── charts/       # MacroRing, WeeklyProgressChart
+│       │   │   ├── food/         # FoodSearch, FoodForm, MatchCard, DietBadge
+│       │   │   ├── layout/       # Sidebar, Topbar, OrgSwitcher, AppLayout
+│       │   │   ├── menu/         # FoodItem, MealSlot, CustomFoodForm
+│       │   │   └── ui/           # Button, Card, Modal, Skeleton, ConfirmDialog
+│       │   ├── hooks/            # useAuth, useGoals, useFeatureFlag, useMealTypes
+│       │   ├── pages/
+│       │   │   ├── admin/        # MenuBuilder, Analytics, Members, AuditLog, Help
+│       │   │   ├── auth/         # Login, Signup, Onboarding, CreateOrg
+│       │   │   └── member/       # Today, Progress, Goals, Help
+│       │   ├── services/         # All Supabase query functions
+│       │   ├── stores/           # Zustand stores
+│       │   ├── types/            # TypeScript + Supabase generated types
+│       │   └── utils/            # bmrCalculator, csvParser, foodMatcher, dietClassifier
+│       └── supabase/             # Base migrations and seed (currently here)
+│           ├── migrations/
+│           └── seed.sql
+├── supabase/
+│   └── proposed_changes.sql
+├── tests/
+└── docs/
+    └── images/                   # Screenshot paths referenced above (placeholders)
 ```
+
+The root `supabase/` directory holds proposed changes; the base migrations and seed currently remain under `apps/web/supabase/`.
 
 ---
 
@@ -398,8 +430,9 @@ Carbs:     remaining calories ÷ 4
 - [x] Day navigation (yesterday / today / tomorrow)
 - [x] Multiple servings per item
 - [x] Demo org with auto-refreshing weekly menu
+- [x] Smart Menu Upload (LangGraph ingestion pipeline with human-in-the-loop review)
+- [x] AI Nutrition Coach (LangGraph + Gemini, tool-calling)
 - [ ] Payment integration (Razorpay)
-- [ ] AI Nutrition Coach (Anthropic API — schema reserved)
 - [ ] Mobile app (React Native)
 - [ ] Weekly automated report emails to admins
 
