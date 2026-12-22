@@ -9,3 +9,5 @@ python-dotenv
 python-multipart
 pytest
 langgraph-checkpoint-sqlite
+langfuse
+langchain

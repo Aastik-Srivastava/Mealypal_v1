@@ -28,6 +28,15 @@ from ingestion.graph import build_graph
 
 load_dotenv()
 
+langfuse_config: dict[str, Any] = {}
+if (
+    os.environ.get("LANGFUSE_PUBLIC_KEY")
+    and os.environ.get("LANGFUSE_SECRET_KEY")
+):
+    from langfuse.langchain import CallbackHandler
+
+    langfuse_config = {"callbacks": [CallbackHandler()]}
+
 for required_env in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "AGENT_MODEL"):
     if not os.environ.get(required_env):
         raise RuntimeError(f"Missing required environment variable: {required_env}")
@@ -204,6 +213,7 @@ def coach(
             identity.org_id,
             request.message,
             request.local_date.isoformat(),
+            config=langfuse_config,
         )
         return reply
     except HTTPException as exc:
@@ -273,7 +283,10 @@ async def ingest(
                 "image_b64": image_b64,
                 "image_mime": image_mime,
             },
-            {"configurable": {"thread_id": thread_id}},
+            {
+                "configurable": {"thread_id": thread_id},
+                **langfuse_config,
+            },
         )
         if result.get("error"):
             raise HTTPException(status_code=422, detail=result["error"])
@@ -322,7 +335,10 @@ def approve_ingestion(
             raise HTTPException(status_code=404, detail="Review does not belong to an organization")
         _authorize(credentials, str(thread_org_id), require_admin=True)
 
-        out = graph.invoke(Command(resume={"items": request.items}), config)
+        out = graph.invoke(
+            Command(resume={"items": request.items}),
+            {**config, **langfuse_config},
+        )
         skipped = out.get("skipped", 0)
         skipped_items = out.get("skipped_items", [])
         saved = out["saved"]

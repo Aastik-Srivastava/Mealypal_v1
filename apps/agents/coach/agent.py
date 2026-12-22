@@ -156,6 +156,7 @@ def run_coach(
     org_id: str,
     message: str,
     local_date: str,
+    config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run one coach turn, persist its conversation, and return its log results."""
     try:
@@ -198,7 +199,11 @@ def run_coach(
     )
     started_at = time.perf_counter()
     try:
-        result = graph.invoke({"messages": request_messages})
+        graph_input = {"messages": request_messages}
+        if config:
+            result = graph.invoke(graph_input, config)
+        else:
+            result = graph.invoke(graph_input)
     finally:
         print(
             json.dumps(

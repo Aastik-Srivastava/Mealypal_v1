@@ -58,9 +58,11 @@ class FakeClient:
 class FakeGraph:
     def __init__(self) -> None:
         self.input = None
+        self.config = None
 
-    def invoke(self, graph_input: dict) -> dict:
+    def invoke(self, graph_input: dict, config: dict | None = None) -> dict:
         self.input = graph_input
+        self.config = config
         return {"messages": [AIMessage(content="Try the lentil bowl.")]}
 
 
@@ -88,12 +90,21 @@ def test_run_coach_persists_only_last_twenty_messages(monkeypatch) -> None:
         "build_coach",
         lambda _llm, _client, _db: graph_builder,
     )
+    config = {"callbacks": [object()]}
 
     response = coach_agent.run_coach(
-        object(), client, object(), "user-1", "org-1", "Yes, please.", "2026-12-21"
+        object(),
+        client,
+        object(),
+        "user-1",
+        "org-1",
+        "Yes, please.",
+        "2026-12-21",
+        config=config,
     )
 
     assert response == {"reply": "Try the lentil bowl.", "logged": []}
+    assert graph.config == config
     assert len(graph.input["messages"]) == 20
     assert graph.input["messages"][-1] == {
         "role": "user",
