@@ -1,14 +1,11 @@
-import { Link } from 'react-router-dom';
-
 const sections = [
   {
     title: 'Getting Started',
     items: [
       'MealyPAL helps organizations publish mess menus, let members log meals, and understand nutrition and participation trends.',
       'Share your join code from the Members page. Students use that code during onboarding to join your organization.',
-      'Set up meal types before building menus so breakfast, lunch, snacks, and dinner appear in the right order.',
+      'Breakfast, Lunch, Snacks, and Dinner are created automatically for every organization.',
     ],
-    action: { label: 'Meal Types', to: '/admin/meal-types' },
   },
   {
     title: 'Building Menus',
@@ -50,17 +47,7 @@ export default function AdminHelpPage() {
         <div className="grid gap-4">
           {sections.map((section) => (
             <section key={section.title} className="rounded-lg border border-white/10 bg-white/5 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">{section.title}</h2>
-                {section.action ? (
-                  <Link
-                    to={section.action.to}
-                    className="rounded-md border border-[#86EFAC]/40 px-3 py-1.5 text-sm font-semibold text-[#86EFAC] transition hover:bg-[#86EFAC]/10"
-                  >
-                    {section.action.label}
-                  </Link>
-                ) : null}
-              </div>
+              <h2 className="text-lg font-semibold">{section.title}</h2>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 {section.items.map((item) => (
                   <p key={item} className="rounded-md bg-[#111827] p-3 text-sm leading-6 text-slate-200">

@@ -32,7 +32,6 @@ function OnboardingPage() {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const profile = useAuthStore((state) => state.profile);
-  const isSuperAdmin = useAuthStore((state) => state.isSuperAdmin);
   const allOrgs = useOrgStore((state) => state.allOrgs);
   const activeRole = useOrgStore((state) => state.activeRole);
   const isOrgLoading = useOrgStore((state) => state.isLoading);
@@ -78,7 +77,7 @@ function OnboardingPage() {
       return;
     }
 
-    if (!isSuperAdmin && allOrgs.length === 0) {
+    if (allOrgs.length === 0) {
       setError('Join or create an organization before finishing onboarding.');
       setStep(1);
       return;
@@ -112,11 +111,7 @@ function OnboardingPage() {
       await fetchMyOrgs(user.id);
 
       const nextRole = useOrgStore.getState().activeRole ?? activeRole;
-      const destination = isSuperAdmin
-        ? '/superadmin/foods'
-        : nextRole === 'admin'
-          ? '/admin'
-          : '/member/today';
+      const destination = nextRole === 'admin' ? '/admin' : '/member/today';
       navigate(destination, { replace: true });
     } catch (submitError) {
       setError(

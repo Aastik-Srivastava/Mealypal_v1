@@ -136,7 +136,11 @@ export default function TodayMenuPage() {
           items: vegetarianOnly
             ? slot.items.filter((item) => item.diet_type === 'veg')
             : slot.items,
+          customItems: customItems.filter(
+            (item) => item.meal_type_name === (slot.meal_type_config?.name ?? 'Meal'),
+          ),
         }))
+        .filter((slot) => slot.items.length > 0 || slot.customItems.length > 0)
     : [];
   const error = menuError ?? mealError;
   const proteinGapG = targets ? Math.max(0, targets.targetProteinG - dailyTotals.protein) : 0;
@@ -230,7 +234,7 @@ export default function TodayMenuPage() {
       {menuLoading && !todaySlots ? (
         <SkeletonSlots />
       ) : slots.length === 0 ? (
-        <EmptyState selectedDate={selectedDate} />
+        <EmptyState />
       ) : (
         <div className="space-y-3">
           {slots.map((slot) => {
@@ -244,7 +248,7 @@ export default function TodayMenuPage() {
                 onItemLog={handleLogItem}
                 onRemoveLastServing={handleRemoveLastServing}
                 onAddCustom={() => setCustomFormSlot(mealTypeName)}
-                customItems={customItems.filter((c) => c.meal_type_name === mealTypeName)}
+                customItems={slot.customItems}
                 onRemoveCustom={removeCustomItem}
                 canLog={isViewingToday}
                 emphasizeMacros={!goalsLoading && tier === 'basic'}
@@ -281,12 +285,10 @@ function SkeletonSlots() {
   );
 }
 
-function EmptyState({ selectedDate }: { selectedDate: Date }) {
+function EmptyState() {
   return (
     <div className="rounded-xl border border-[#E8EDE8] bg-white px-4 py-10 text-center">
-      <p className="text-sm text-[#555555]">
-        No menu available for {formatDisplayDate(selectedDate)}. Check back later.
-      </p>
+      <p className="text-sm text-[#555555]">No menu for today</p>
     </div>
   );
 }

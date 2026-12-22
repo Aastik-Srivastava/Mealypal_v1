@@ -115,14 +115,14 @@ MealyPAL turns institutional mess management from a manual, opaque process into 
 AUTH & USERS          ORGANIZATIONS         MENU SYSTEM           LOGGING
 ─────────────         ─────────────         ───────────           ───────
 user_profiles         organizations         menus                 meal_logs
-super_admins          org_members           menu_days             meal_log_custom_items
+                      org_members           menu_days             meal_log_custom_items
                       meal_type_configs     menu_slots
                                             menu_items
 
 FOOD DATABASE         FEATURE FLAGS         RESERVED (future)
 ─────────────         ─────────────         ─────────────────
-foods                 feature_flags         affiliate_products
-org_foods             org_feature_overrides affiliate_click_events
+foods                 feature_flags
+org_foods             org_feature_overrides
 food_aliases          user_feature_overrides ai_coach_conversations
 audit_logs            org_plans
                       user_plans
@@ -239,7 +239,6 @@ cp .env.example .env.local
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your_anon_key_here
-VITE_SUPER_ADMIN_EMAILS=your@email.com
 ```
 
 ### Database Setup
@@ -282,7 +281,6 @@ mealypal/
         │   │   ├── admin/        # MenuBuilder, Analytics, Members, AuditLog, Help
         │   │   ├── auth/         # Login, Signup, Onboarding, CreateOrg
         │   │   ├── member/       # Today, Progress, Goals, Help
-        │   │   └── superadmin/   # Foods, Aliases, Organizations, Overview
         │   ├── services/         # All Supabase query functions
         │   ├── stores/           # Zustand stores
         │   ├── types/            # TypeScript + Supabase generated types
@@ -324,7 +322,6 @@ Carbs:     remaining calories ÷ 4
 - [x] Demo org with auto-refreshing weekly menu
 - [ ] Payment integration (Razorpay)
 - [ ] AI Nutrition Coach (Anthropic API — schema reserved)
-- [ ] Affiliate product recommendations (schema reserved)
 - [ ] Mobile app (React Native)
 - [ ] Weekly automated report emails to admins
 

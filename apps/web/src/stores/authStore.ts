@@ -18,7 +18,6 @@ type AuthStore = {
   user: User | null;
   session: Session | null;
   profile: UserProfile | null;
-  isSuperAdmin: boolean;
   isLoading: boolean;
   error: string | null;
   initialize: () => Promise<void>;
@@ -29,11 +28,6 @@ type AuthStore = {
 };
 
 let unsubscribeAuthState: (() => void) | null = null;
-
-const SUPER_ADMIN_EMAILS = (import.meta.env.VITE_SUPER_ADMIN_EMAILS ?? '')
-  .split(',')
-  .map((email: string) => email.trim().toLowerCase())
-  .filter(Boolean);
 
 const getErrorMessage = (error: unknown): string => {
   if (error instanceof Error) {
@@ -54,21 +48,16 @@ const loadProfileWithRetry = async (userId: string): Promise<UserProfile | null>
   return profile;
 };
 
-const isSuperAdminEmail = (user: User | null): boolean => {
-  const email = user?.email?.toLowerCase();
-  return Boolean(email && SUPER_ADMIN_EMAILS.includes(email));
-};
-
 const clearAuthState = (set: (partial: Partial<AuthStore>) => void) => {
   useOrgStore.getState().clearOrgs();
-  set({ user: null, session: null, profile: null, isSuperAdmin: false });
+  set({ user: null, session: null, profile: null });
 };
 
 const loadUserState = async (
   session: Session,
   set: (partial: Partial<AuthStore>) => void,
 ): Promise<void> => {
-  set({ session, user: session.user, isSuperAdmin: isSuperAdminEmail(session.user) });
+  set({ session, user: session.user });
   const profile = await loadProfileWithRetry(session.user.id);
   set({ profile });
   await useOrgStore.getState().fetchMyOrgs(session.user.id);
@@ -93,7 +82,6 @@ const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   session: null,
   profile: null,
-  isSuperAdmin: false,
   isLoading: false,
   error: null,
 
