@@ -4,6 +4,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import { useOrgStore } from '@/stores/orgStore';
+import { getLocalDateString } from '@/utils/date';
 import {
   getAvgMacrosLogged,
   getAvgMacrosServed,
@@ -30,17 +31,10 @@ type DashboardData = {
   institutionalInsights: InstitutionalInsights;
 };
 
-function toDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 function rangeStart(days: number): string {
   const date = new Date();
   date.setDate(date.getDate() - days);
-  return toDateString(date);
+  return getLocalDateString(date);
 }
 
 function formatPct(value: number): string {
@@ -51,7 +45,7 @@ export default function MessAnalyticsPage() {
   const orgId = useOrgStore((s) => s.activeOrg?.id);
   const { enabled: hasAnalytics, isLoading: isFlagLoading } = useFeatureFlag('org.analytics_dashboard');
 
-  const today = useMemo(() => toDateString(new Date()), []);
+  const today = useMemo(() => getLocalDateString(), []);
   const fromDate = useMemo(() => rangeStart(29), []);
 
   const [data, setData] = useState<DashboardData | null>(null);

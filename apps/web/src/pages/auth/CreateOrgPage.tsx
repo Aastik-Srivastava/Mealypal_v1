@@ -11,6 +11,7 @@ function CreateOrgPage() {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
   const isLoading = useAuthStore((s) => s.isLoading);
+  const initialized = useAuthStore((s) => s.initialized);
   const fetchMyOrgs = useOrgStore((state) => state.fetchMyOrgs);
   const setActiveOrg = useOrgStore((state) => state.setActiveOrg);
   const [name, setName] = useState('');
@@ -20,9 +21,9 @@ function CreateOrgPage() {
   const [error, setError] = useState<string | null>(null);
 
   const authError =
-    !isLoading && !user ? 'You must be signed in to create an organization.' : null;
+    initialized && !user ? 'You must be signed in to create an organization.' : null;
 
-  if (!isLoading && profile && !profile.approved_to_create_org) {
+  if (initialized && profile && !profile.approved_to_create_org) {
     return <Navigate to="/onboarding" replace />;
   }
 
@@ -60,7 +61,7 @@ function CreateOrgPage() {
     }
   };
 
-  if (isLoading) {
+  if (!initialized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
         <svg

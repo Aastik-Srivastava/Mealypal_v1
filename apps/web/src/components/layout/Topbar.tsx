@@ -12,16 +12,11 @@ const TITLES: Array<[string, string]> = [
   ['/member/progress', 'Progress'],
   ['/member/goals', 'Goals'],
   ['/admin/menu', 'Menu Builder'],
-  ['/admin/meal-types', 'Meal Types'],
   ['/admin/members', 'Members'],
   ['/admin/mess-analytics', 'Mess Analytics'],
   ['/admin/analytics', 'Analytics'],
   ['/admin/audit-log', 'Audit Log'],
   ['/admin', 'Dashboard'],
-  ['/superadmin/overview', 'Superadmin Overview'],
-  ['/superadmin/foods', 'Global Food Database'],
-  ['/superadmin/aliases', 'Food Aliases'],
-  ['/superadmin/organizations', 'Organizations'],
 ];
 
 function titleForPath(pathname: string): string {

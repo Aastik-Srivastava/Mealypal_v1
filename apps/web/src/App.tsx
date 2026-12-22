@@ -9,17 +9,12 @@ import { useOrgStore } from '@/stores/orgStore';
 
 /* ----------------------------------------------------------------------------
  * Role access. ProtectedRoute already handles auth + onboarding + loading, so
- * the only thing layered on here is role-based routing. These two reads are the
- * sole store assumptions — adjust if your orgStore/super-admin differ.
+ * the only thing layered on here is role-based routing.
  * -------------------------------------------------------------------------- */
 type Role = 'admin' | 'member';
 
 function useRole(): Role | undefined {
   return useOrgStore((s) => s.activeRole) ?? undefined;
-}
-
-function useIsSuperAdmin(): boolean {
-  return useAuthStore((s) => s.isSuperAdmin);
 }
 
 /* ------------------------------- Lazy pages ------------------------------- */
@@ -35,17 +30,12 @@ const MemberHelpPage = lazy(() => import('@/pages/member/HelpPage'));
 
 const DashboardPage = lazy(() => import('@/pages/admin/DashboardPage'));
 const MenuBuilderPage = lazy(() => import('@/pages/admin/Menubuilderpage'));
-const MealTypeConfigPage = lazy(() => import('@/pages/admin/MealTypeConfigPage'));
+const SmartMenuUploadPage = lazy(() => import('@/pages/admin/SmartMenuUploadPage'));
 const MembersPage = lazy(() => import('@/pages/admin/MembersPage'));
 const AnalyticsPage = lazy(() => import('@/pages/admin/AnalyticsPage'));
 const MessAnalyticsPage = lazy(() => import('@/pages/admin/MessAnalyticsPage'));
 const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage'));
 const AdminHelpPage = lazy(() => import('@/pages/admin/HelpPage'));
-
-const OverviewPage = lazy(() => import('@/pages/superadmin/OverviewPage'));
-const GlobalFoodsPage = lazy(() => import('@/pages/superadmin/GlobalFoodsPage'));
-const FoodAliasesPage = lazy(() => import('@/pages/superadmin/FoodAliasesPage'));
-const OrganizationsPage = lazy(() => import('@/pages/superadmin/OrganizationsPage'));
 
 /* -------------------------------- Helpers -------------------------------- */
 function FullPageSpinner() {
@@ -62,9 +52,9 @@ function FullPageSpinner() {
 /** Auth pages bounce to /dashboard once logged in + onboarded. */
 function RedirectIfAuthed({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
-  const isLoading = useAuthStore((s) => s.isLoading);
+  const initialized = useAuthStore((s) => s.initialized);
   const onboardingStatus = useAuthStore((s) => s.profile?.onboarding_status);
-  if (isLoading) return <FullPageSpinner />;
+  if (!initialized) return <FullPageSpinner />;
   if (user) {
     return (
       <Navigate
@@ -79,9 +69,9 @@ function RedirectIfAuthed({ children }: { children: ReactNode }) {
 function OnboardingGate({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
-  const isLoading = useAuthStore((s) => s.isLoading);
+  const initialized = useAuthStore((s) => s.initialized);
 
-  if (isLoading) return <FullPageSpinner />;
+  if (!initialized) return <FullPageSpinner />;
   if (!user) return <Navigate to="/login" replace />;
   if (profile?.onboarding_status === 'completed') {
     return <Navigate to="/dashboard" replace />;
@@ -93,26 +83,18 @@ function OnboardingGate({ children }: { children: ReactNode }) {
 /** Sends /dashboard to the right home for the user's role. */
 function RoleHome() {
   const role = useRole();
-  const isSuper = useIsSuperAdmin();
   const isOrgLoading = useOrgStore((s) => s.isLoading);
 
-  if (isOrgLoading) return <FullPageSpinner />;
-  if (isSuper) return <Navigate to="/superadmin/overview" replace />;
+  if (isOrgLoading) return null;
   if (role === 'admin') return <Navigate to="/admin" replace />;
   if (role === 'member') return <Navigate to="/member/today" replace />;
   return <Navigate to="/onboarding" replace />;
 }
 
 /** Restricts a nested route group to a role; others go to their own home. */
-function RoleGate({ allow }: { allow: Role | 'superadmin' }) {
+function RoleGate({ allow }: { allow: Role }) {
   const role = useRole();
-  const isSuper = useIsSuperAdmin();
-  const isOrgLoading = useOrgStore((s) => s.isLoading);
 
-  if (isOrgLoading) return <FullPageSpinner />;
-  if (allow === 'superadmin') {
-    return isSuper ? <Outlet /> : <Navigate to="/dashboard" replace />;
-  }
   if (role !== allow) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -122,32 +104,34 @@ function RoleGate({ allow }: { allow: Role | 'superadmin' }) {
 /* ---------------------------------- App ---------------------------------- */
 function App() {
   const initialize = useAuthStore((state) => state.initialize);
-  const user = useAuthStore((state) => state.user);
-  const isAuthLoading = useAuthStore((state) => state.isLoading);
-  const activeOrg = useOrgStore((state) => state.activeOrg);
+  const dispose = useAuthStore((state) => state.dispose);
+  const userId = useAuthStore((state) => state.user?.id);
+  const isAuthInitialized = useAuthStore((state) => state.initialized);
+  const activeOrgId = useOrgStore((state) => state.activeOrg?.id);
   const isOrgLoading = useOrgStore((state) => state.isLoading);
   const loadFeatureFlags = useFeatureFlagStore((state) => state.loadFeatureFlags);
   const clearFeatureFlags = useFeatureFlagStore((state) => state.clearFeatureFlags);
 
   useEffect(() => {
     void initialize();
-  }, [initialize]);
+    return dispose;
+  }, [initialize, dispose]);
 
   useEffect(() => {
-    if (isAuthLoading || isOrgLoading) {
+    if (!isAuthInitialized || isOrgLoading) {
       return;
     }
 
-    if (!user || !activeOrg) {
+    if (!userId || !activeOrgId) {
       clearFeatureFlags();
       return;
     }
 
-    void loadFeatureFlags(user.id, activeOrg.id);
+    void loadFeatureFlags(userId, activeOrgId);
   }, [
-    user?.id,
-    activeOrg?.id,
-    isAuthLoading,
+    userId,
+    isAuthInitialized,
+    activeOrgId,
     isOrgLoading,
     clearFeatureFlags,
     loadFeatureFlags,
@@ -155,7 +139,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Suspense fallback={<FullPageSpinner />}>
+      <Suspense fallback={<div className="p-6 text-center text-sm text-[#667066]">Loading page…</div>}>
         <Routes>
           {/* Public auth */}
           <Route path="/login" element={<RedirectIfAuthed><LoginPage /></RedirectIfAuthed>} />
@@ -184,21 +168,12 @@ function App() {
             <Route element={<RoleGate allow="admin" />}>
               <Route path="/admin" element={<DashboardPage />} />
               <Route path="/admin/menu" element={<MenuBuilderPage />} />
-              <Route path="/admin/meal-types" element={<MealTypeConfigPage />} />
+              <Route path="/admin/smart-menu-upload" element={<SmartMenuUploadPage />} />
               <Route path="/admin/members" element={<MembersPage />} />
               <Route path="/admin/analytics" element={<AnalyticsPage />} />
               <Route path="/admin/mess-analytics" element={<MessAnalyticsPage />} />
               <Route path="/admin/audit-log" element={<AuditLogPage />} />
               <Route path="/admin/help" element={<AdminHelpPage />} />
-            </Route>
-
-            {/* Super admin */}
-            <Route element={<RoleGate allow="superadmin" />}>
-              <Route path="/superadmin" element={<Navigate to="/superadmin/overview" replace />} />
-              <Route path="/superadmin/overview" element={<OverviewPage />} />
-              <Route path="/superadmin/foods" element={<GlobalFoodsPage />} />
-              <Route path="/superadmin/aliases" element={<FoodAliasesPage />} />
-              <Route path="/superadmin/organizations" element={<OrganizationsPage />} />
             </Route>
           </Route>
 

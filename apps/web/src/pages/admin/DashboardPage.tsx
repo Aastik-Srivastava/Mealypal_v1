@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
 import useAuthStore from '@/stores/authStore';
@@ -7,7 +8,8 @@ import { getAllMetrics } from '@/services/analyticsService';
 import type { OrgMetrics } from '@/services/analyticsService';
 import { getOrgAuditLog } from '@/services/auditService';
 import type { AuditLogEntry } from '@/services/auditService';
-import { getMenuForWeek, getWeekStartDate } from '@/services/menuService';
+import { getMenuForWeek } from '@/services/menuService';
+import { getLocalDateString, getWeekStartDate } from '@/utils/date';
 import type { NestedMenu } from '@/types/menu';
 import useCountUp from '@/hooks/useCountUp';
 import Skeleton from '@/components/ui/Skeleton';
@@ -39,27 +41,35 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const orgId = useOrgStore((s) => s.activeOrg?.id);
   const firstName = useAuthStore((s) => s.profile?.full_name?.split(/\s+/)[0] ?? null);
+  const weekStart = getWeekStartDate(new Date());
+  const weekStartKey = getLocalDateString(weekStart);
+  const { data: weekMenu } = useQuery({
+    queryKey: ['adminMenu', orgId, weekStartKey],
+    queryFn: () => {
+      if (!orgId) throw new Error('Organization is unavailable.');
+      return getMenuForWeek(orgId, weekStart);
+    },
+    enabled: Boolean(orgId),
+  });
 
   const [metrics, setMetrics] = useState<OrgMetrics | null>(null);
-  const [daysSetUp, setDaysSetUp] = useState<number | null>(null);
   const [recent, setRecent] = useState<AuditLogEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const load = useCallback(async () => {
     if (!orgId) return;
     setIsLoading(true);
-    const weekStart = getWeekStartDate(new Date());
     // Resilient: one failing section shouldn't blank the whole dashboard.
-    const [m, wk, audit] = await Promise.allSettled([
+    const [m, audit] = await Promise.allSettled([
       getAllMetrics(orgId),
-      getMenuForWeek(orgId, weekStart),
       getOrgAuditLog(orgId),
     ]);
     if (m.status === 'fulfilled') setMetrics(m.value);
-    if (wk.status === 'fulfilled') setDaysSetUp(countDaysSetUp(wk.value));
     if (audit.status === 'fulfilled') setRecent(audit.value.slice(0, 5));
     setIsLoading(false);
   }, [orgId]);
+
+  const daysSetUp = weekMenu === undefined ? null : countDaysSetUp(weekMenu);
 
   useEffect(() => {
     load();

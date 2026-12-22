@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import useAuthStore from '@/stores/authStore';
 import { useOrgStore } from '@/stores/orgStore';
+import useUploadJobStore from '@/stores/uploadJobStore';
 import OrgSwitcher from '@/components/layout/OrgSwitcher';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 
@@ -23,19 +24,12 @@ const MEMBER_NAV: NavItem[] = [
 const ADMIN_NAV: AdminNavItem[] = [
   { to: '/admin', label: 'Dashboard' },
   { to: '/admin/menu', label: 'Menu Builder' },
-  { to: '/admin/meal-types', label: 'Meal Types' },
+  { to: '/admin/smart-menu-upload', label: 'Smart Menu Upload' },
   { to: '/admin/members', label: 'Members' },
   { to: '/admin/analytics', label: 'Analytics' },
   { to: '/admin/mess-analytics', label: 'Mess Analytics', requiresFlag: 'org.analytics_dashboard' },
   { to: '/admin/audit-log', label: 'Audit Log' },
   { to: '/admin/help', label: 'Help', icon: '?' },
-];
-
-const SUPERADMIN_NAV: NavItem[] = [
-  { to: '/superadmin/overview', label: 'Overview' },
-  { to: '/superadmin/foods', label: 'Global Foods' },
-  { to: '/superadmin/aliases', label: 'Food Aliases' },
-  { to: '/superadmin/organizations', label: 'Organizations' },
 ];
 
 export default function Sidebar({ onNavigate }: SidebarProps) {
@@ -44,11 +38,12 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
 
   const profile = useAuthStore((s) => s.profile);
   const role = useOrgStore((s) => s.activeRole);
-  const isSuper = useAuthStore((s) => s.isSuperAdmin);
+  const uploadStatus = useUploadJobStore((state) => state.status);
+  const uploadInProgress = uploadStatus === 'uploading' || uploadStatus === 'review';
   const { enabled: hasAnalytics } = useFeatureFlag('org.analytics_dashboard');
 
   const nav: AdminNavItem[] = role === 'admin' ? ADMIN_NAV : MEMBER_NAV;
-  const roleLabel = isSuper ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Member';
+  const roleLabel = role === 'admin' ? 'Admin' : 'Member';
 
   function isActive(to: string): boolean {
     if (to === '/admin') return location.pathname === '/admin';
@@ -110,41 +105,20 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                 />
               )}
               {item.label}
+              {item.to === '/admin/smart-menu-upload' && uploadInProgress && (
+                <span
+                  title="Smart Upload in progress"
+                  aria-label="Smart Upload in progress"
+                  className="ml-auto shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                >
+                  In progress
+                </span>
+              )}
               {locked && <LockIcon />}
             </Link>
           );
         })}
       </nav>
-
-      {isSuper ? (
-        <div className="border-t border-[#E8EDE8] px-3 py-3">
-          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-[#7A857A]">
-            Super Admin
-          </p>
-          <div className="space-y-1">
-            {SUPERADMIN_NAV.map((item) => {
-              const active = isActive(item.to);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={onNavigate}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-                    active
-                      ? 'bg-amber-100 font-semibold text-amber-700'
-                      : 'text-[#555555] hover:bg-[#F7F9F6] hover:text-amber-700'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-amber-500' : 'bg-transparent'}`}
-                  />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
 
       {/* User + sign out */}
       <div className="border-t border-[#E8EDE8] p-3">

@@ -15,7 +15,7 @@ Built for hostels, universities, PGs, sports academies, and corporate cafeterias
 [![Zustand](https://img.shields.io/badge/Zustand-State%20Management-orange?style=flat-square)](https://zustand-demo.pmnd.rs)
 [![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com)
 
-[Live Demo](#demo) · [Features](#features) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Database Schema](#database-schema)
+[Live Demo](#demo) · [Features](#features) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [Database Schema](#database-schema)
 
 </div>
 
@@ -26,6 +26,12 @@ Built for hostels, universities, PGs, sports academies, and corporate cafeterias
 MealyPAL turns institutional mess management from a manual, opaque process into a data-driven nutrition system. Mess admins upload their weekly menu once; students tap what they ate; the platform does the rest — macro tracking, goal monitoring, participation analytics, and food waste intelligence.
 
 > **Try the live demo** — join code `DEMO2025` at the signup screen.
+
+## What it does
+
+Mealypal turns messy weekly hostel and mess menus—typed text or images—into structured menu items with tracked calories and macros. A LangGraph pipeline extracts dishes, matches known foods, estimates missing macros, validates estimates, and pauses for human approval before saving. Members can use a tool-calling AI nutrition coach to check menus, track meals, and get nutrition guidance.
+
+![Smart Menu Upload](docs/images/smart-menu-upload.png)
 
 ---
 
@@ -95,7 +101,34 @@ MealyPAL turns institutional mess management from a manual, opaque process into 
 └──────────────────────────────────────────────────────────┘
 ```
 
-### Key Design Decisions
+### Agentic menu ingestion
+
+```mermaid
+flowchart TD
+    start([Start]) --> load[load_meal_types]
+    load --> extract["extract<br/>LLM: AGENT_MODEL"]
+    extract --> match[match]
+    match --> resolve["resolve<br/>LLM: AGENT_MODEL_FAST or AGENT_MODEL"]
+    resolve --> estimate["estimate<br/>LLM: AGENT_MODEL_FAST or AGENT_MODEL"]
+    estimate --> validate{"validate<br/>Deterministic code"}
+    validate -->|"Issues and attempts &lt; 2"| estimate
+    validate -->|Otherwise| review["review<br/>Deterministic code · human interrupt"]
+    review --> save[save]
+    save --> finish([End])
+
+    classDef llm fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#2e1065
+    classDef code fill:#eff6ff,stroke:#2563eb,stroke-width:1px,color:#172554
+    classDef human fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#064e3b
+    class extract,resolve,estimate llm
+    class load,match,validate,save code
+    class review human
+```
+
+`load_meal_types`, `match`, `validate`, `review`, and `save` are deterministic/code nodes. `extract` uses `AGENT_MODEL`; `resolve` and `estimate` use `AGENT_MODEL_FAST` when configured, otherwise `AGENT_MODEL`.
+
+**Stack:** React (Vite, Tailwind CSS, Zustand), FastAPI, LangGraph, Google Gemini, Supabase (PostgreSQL, Auth, and RLS), and Langfuse for tracing.
+
+### Design decisions
 
 | Decision | Rationale |
 |---|---|
@@ -104,6 +137,33 @@ MealyPAL turns institutional mess management from a manual, opaque process into 
 | **Feature flag table, not hardcoded roles** | Supports any monetization model (free, freemium, institution-paid, student-paid) without code changes. Toggle everything via SQL. |
 | **Local date strings, never `.toISOString()`** | Supabase runs UTC; users are in IST (UTC+5:30). All date-only fields use a `localDateString()` helper to avoid off-by-one day bugs after 10:30 PM IST. |
 | **Promise.allSettled for bulk ops** | CSV processing continues even when individual rows fail. All results collected and surfaced to the admin. |
+
+The ingestion pipeline uses these additional decisions:
+
+- **Validation is plain code.** An LLM should not grade its own macro estimates. Code enforces numeric bounds and protein-calorie consistency deterministically.
+- **A human approves before saving.** Review keeps bad extractions and estimates out of production menus.
+- **LangGraph `interrupt`, not a custom approval table.** It pauses and resumes graph state directly from SQLite checkpoints, avoiding duplicated state management.
+- **Deterministic matching first; LLM only breaks ties.** Exact, alias, and contains database lookups are instant, free, and reproducible. Gemini is reserved for ambiguous names and missing macros.
+
+## Results
+
+| Evaluation | N | Date / notes |
+|---|---:|---|
+| Menu ingestion evaluation | TBD | TBD — run evals and fill in real numbers |
+
+## Traces
+
+![Ingestion Trace](docs/images/ingestion-trace.png)
+
+![Coach Trace](docs/images/coach-trace.png)
+
+## Limitations
+
+- Pending reviews are stored in the file-based SQLite checkpoint database, `apps/agents/checkpoints.db`; there is no retention policy yet.
+- The current evaluation scope is 20 menus.
+- Gemini free-tier rate limits can interrupt or slow agent requests.
+- AI-generated food macros are estimates and have not been lab-verified.
+- Protected agent endpoints verify Supabase bearer tokens. Ingestion and approval require active organization admin membership; the coach requires active organization membership.
 
 ---
 
@@ -115,14 +175,14 @@ MealyPAL turns institutional mess management from a manual, opaque process into 
 AUTH & USERS          ORGANIZATIONS         MENU SYSTEM           LOGGING
 ─────────────         ─────────────         ───────────           ───────
 user_profiles         organizations         menus                 meal_logs
-super_admins          org_members           menu_days             meal_log_custom_items
+                      org_members           menu_days             meal_log_custom_items
                       meal_type_configs     menu_slots
                                             menu_items
 
 FOOD DATABASE         FEATURE FLAGS         RESERVED (future)
 ─────────────         ─────────────         ─────────────────
-foods                 feature_flags         affiliate_products
-org_foods             org_feature_overrides affiliate_click_events
+foods                 feature_flags
+org_foods             org_feature_overrides
 food_aliases          user_feature_overrides ai_coach_conversations
 audit_logs            org_plans
                       user_plans
@@ -214,32 +274,54 @@ All metrics are computed over **active users only** (logged ≥1 item that day) 
 
 ---
 
-## Getting Started
+## Run it locally
 
 ### Prerequisites
 - Node.js 20+
 - pnpm (`npm install -g pnpm`)
+- Python and a virtual environment at `apps/agents/.venv`
 - A [Supabase](https://supabase.com) project
 
-### Local Setup
+### Backend
 
 ```bash
-# Clone
-git clone https://github.com/yourusername/mealypal.git
-cd mealypal/apps/web
-
-# Install
-pnpm install
-
-# Environment
-cp .env.example .env.local
+cd apps/agents && source .venv/bin/activate && pip install -r requirements.txt && cp .env.example .env && uvicorn api:app --reload --port 8000
 ```
 
-`.env.local`:
+### Frontend
+
+```bash
+cd apps/web && pnpm install && pnpm dev
+```
+
+### Tests
+
+```bash
+source apps/agents/.venv/bin/activate && python -m pytest -q
+```
+
+### Agent environment
+
+Required:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `AGENT_MODEL`
+
+Optional:
+
+- `AGENT_MODEL_FAST`
+- `AGENT_LLM_TIMEOUT_SECONDS`
+- `CORS_ALLOWED_ORIGINS`
+- `LANGFUSE_PUBLIC_KEY`
+- `LANGFUSE_SECRET_KEY`
+- `LANGFUSE_HOST`
+
+The frontend also needs its Supabase URL and anon key in `apps/web/.env.local`:
+
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your_anon_key_here
-VITE_SUPER_ADMIN_EMAILS=your@email.com
 ```
 
 ### Database Setup
@@ -249,11 +331,6 @@ Run in Supabase SQL Editor in order:
 2. `supabase/migrations/002_triggers.sql`
 3. `supabase/migrations/003_rls.sql`
 4. `supabase/seed.sql`
-
-```bash
-pnpm dev
-# → http://localhost:5173
-```
 
 ### Deploy to Vercel
 
@@ -282,7 +359,6 @@ mealypal/
         │   │   ├── admin/        # MenuBuilder, Analytics, Members, AuditLog, Help
         │   │   ├── auth/         # Login, Signup, Onboarding, CreateOrg
         │   │   ├── member/       # Today, Progress, Goals, Help
-        │   │   └── superadmin/   # Foods, Aliases, Organizations, Overview
         │   ├── services/         # All Supabase query functions
         │   ├── stores/           # Zustand stores
         │   ├── types/            # TypeScript + Supabase generated types
@@ -324,7 +400,6 @@ Carbs:     remaining calories ÷ 4
 - [x] Demo org with auto-refreshing weekly menu
 - [ ] Payment integration (Razorpay)
 - [ ] AI Nutrition Coach (Anthropic API — schema reserved)
-- [ ] Affiliate product recommendations (schema reserved)
 - [ ] Mobile app (React Native)
 - [ ] Weekly automated report emails to admins
 

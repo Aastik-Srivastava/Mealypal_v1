@@ -9,9 +9,12 @@
 import { supabase } from '@/services/supabase';
 import { logAction } from '@/services/auditService';
 import { classifyDietType } from '@/utils/dietClassifier';
+import { getLocalDateString, getWeekStartDate } from '@/utils/date';
 import type { Tables } from '@/types/database';
 import type { NestedMenu, DailyView } from '@/types/menu';
 import type { MatchStatus } from '@/types/food';
+
+export { getWeekStartDate };
 
 type Menu = Tables<'menus'>;
 type MenuDay = Tables<'menu_days'>;
@@ -53,14 +56,6 @@ function check(error: { message: string } | null, ctx: string): void {
   if (error) throw new Error(`[menuService] ${ctx}: ${error.message}`);
 }
 
-/** Format a Date as `YYYY-MM-DD` in local time (for date columns). */
-function toDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 function formatHuman(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
@@ -86,20 +81,6 @@ function normalizeNestedMenu(menu: RawNestedMenu): NestedMenu {
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. Week boundaries                                                 */
-/* ------------------------------------------------------------------ */
-
-/** Returns midnight on the Monday of the week containing `date`. */
-export function getWeekStartDate(date: Date): Date {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const dayOfWeek = d.getDay(); // 0 = Sunday … 6 = Saturday
-  const daysSinceMonday = (dayOfWeek + 6) % 7; // Mon→0 … Sun→6
-  d.setDate(d.getDate() - daysSinceMonday);
-  return d;
-}
-
-/* ------------------------------------------------------------------ */
 /* 2. Get or create the week's menu                                   */
 /* ------------------------------------------------------------------ */
 
@@ -108,7 +89,7 @@ export async function getOrCreateWeekMenu(
   weekStart: Date,
   createdBy: string,
 ): Promise<Menu> {
-  const weekStartStr = toDateString(weekStart);
+  const weekStartStr = getLocalDateString(weekStart);
 
   const { data: created, error: insertError } = await supabase
     .from('menus')
@@ -144,7 +125,7 @@ export async function getMenuForWeek(
   orgId: string,
   weekStart: Date,
 ): Promise<NestedMenu | null> {
-  const weekStartStr = toDateString(weekStart);
+  const weekStartStr = getLocalDateString(weekStart);
 
   // Embedded resources are aliased to match NestedMenu:
   // days → menu_days, slots → menu_slots, meal_type_config → meal_type_configs,
@@ -206,7 +187,7 @@ export async function getMenuForDate(orgId: string, date: Date): Promise<DailyVi
   const menu = await getMenuForWeek(orgId, weekStart);
   if (!menu) return null;
 
-  const dateStr = toDateString(selectedDate);
+  const dateStr = getLocalDateString(selectedDate);
   const dayOfWeek = DAY_KEYS[(selectedDate.getDay() + 6) % 7];
   const day = menu.days.find((d) => d.date === dateStr || d.day_of_week === dayOfWeek);
   if (!day) return null;
@@ -230,7 +211,7 @@ export async function addMenuDay(
 ): Promise<MenuDay> {
   const { data, error } = await supabase
     .from('menu_days')
-    .insert({ menu_id: menuId, day_of_week: dayOfWeek, date: toDateString(date) })
+    .insert({ menu_id: menuId, day_of_week: dayOfWeek, date: getLocalDateString(date) })
     .select('*')
     .single();
   check(error, 'addMenuDay');
@@ -243,7 +224,7 @@ export async function ensureMenuDay(
   dayOfWeek: DayOfWeek,
   date: Date,
 ): Promise<MenuDay> {
-  const dateStr = toDateString(date);
+  const dateStr = getLocalDateString(date);
 
   const { data: existing, error } = await supabase
     .from('menu_days')

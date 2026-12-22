@@ -5,22 +5,17 @@ import useAuthStore from '@/stores/authStore';
 
 /**
  * Gates authenticated pages:
- *  - while auth is still bootstrapping → spinner (prevents a flash of /login)
+ *  - before the first auth bootstrap completes → spinner (prevents a flash of /login)
  *  - not logged in → /login
  *  - logged in but onboarding incomplete → /onboarding
  *
- * NOTE: the loading flag is read defensively (isLoading ?? loading). If your
- * authStore names it differently, set it here — otherwise you may briefly
- * redirect to /login before initialize() resolves.
  */
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
-  const isLoading = useAuthStore(
-    (s) => ((s as any).isLoading ?? (s as any).loading ?? false) as boolean,
-  );
+  const initialized = useAuthStore((s) => s.initialized);
 
-  if (isLoading) {
+  if (!initialized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
         <svg className="h-8 w-8 animate-spin text-[#4CAF6A]" viewBox="0 0 24 24" fill="none" aria-label="Loading">

@@ -1,0 +1,13 @@
+langgraph>=1.0
+langchain-google-genai
+langchain-core
+pydantic>=2
+fastapi
+uvicorn
+supabase
+python-dotenv
+python-multipart
+pytest
+langgraph-checkpoint-sqlite
+langfuse
+langchain
