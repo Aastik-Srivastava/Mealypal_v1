@@ -31,7 +31,7 @@ MealyPAL turns messy weekly hostel and mess menus—typed text or images—into 
 
 > **Try the live demo** — join code `DEMO2025` at the signup screen.
 
-![Smart Menu Upload](docs/images/smart-menu-upload.png)
+![Smart Menu Upload](imgs/SmartMenuUpload.png)
 
 ---
 
@@ -159,9 +159,9 @@ The ingestion pipeline uses these additional decisions:
 
 ## Traces
 
-![Ingestion Trace](docs/images/ingestion-trace.png)
+![Ingestion Trace](imgs/IngestionTrace.png)
 
-![Coach Trace](docs/images/coach-trace.png)
+![Coach Trace](imgs/CoachTrace.png)
 
 ## Limitations
 
@@ -393,9 +393,10 @@ MealyPAL/
 │           └── seed.sql
 ├── supabase/
 │   └── proposed_changes.sql
-├── tests/
-└── docs/
-    └── images/                   # Screenshot paths referenced above (placeholders)
+├── imgs/
+│   ├── IngestionTrace.png
+│   └── CoachTrace.png
+└── tests/
 ```
 
 The root `supabase/` directory holds proposed changes; the base migrations and seed currently remain under `apps/web/supabase/`.
