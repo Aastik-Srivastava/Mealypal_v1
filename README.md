@@ -19,7 +19,7 @@ Built with React, FastAPI, LangGraph, Gemini, and Supabase for hostels, universi
 [![Zustand](https://img.shields.io/badge/Zustand-State%20Management-orange?style=flat-square)](https://zustand-demo.pmnd.rs)
 [![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com)
 
-[Live Demo](#demo) · [Features](#features) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [Database Schema](#database-schema)
+**[▶ Watch Demo](https://youtu.be/Q6DRbrZ73RE?si=EQJ_8VIGH9qVy-Ni)** · [Live Demo](#demo) · [Features](#features) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [Database Schema](#database-schema)
 
 </div>
 
